@@ -343,6 +343,16 @@ describe('Code.gs v2 (仕様 4章・X-5〜X-8)', () => {
     assert.equal(saved.bids.length, 1);
   });
 
+  it('2.3.0互換: record(id, token, \'img\') は質問として数えず、状態だけ返す', () => {
+    const u = env.sandbox.register('画像太郎', '');
+    env.sandbox.record(u.id, u.token);
+    const st = env.sandbox.record(u.id, u.token, 'img');
+    const saved = JSON.parse(env.propsMap.get('u:' + u.id));
+    assert.equal(saved.d['2026-12-01'], 1);
+    assert.equal(st.rank.find(x => x.me).w, 1);
+    assert.throws(() => env.sandbox.record(u.id, 'x', 'img'), /AUTH/);
+  });
+
   it('MAX_USERS=90 上限（監査20261219 指摘8: bids50件の容量見積もり）、E1_OFF キルスイッチ、adminBackup/adminRestore/adminStats', () => {
     for (let i = 0; i < 90; i++) env.sandbox.register(`人${i}`, '');
     assert.throws(() => env.sandbox.register('人90', ''), /上限/);

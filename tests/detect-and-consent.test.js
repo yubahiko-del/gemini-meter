@@ -90,6 +90,20 @@ describe('detect.js 監査修正 (指摘6・指摘7・同意取消時の監視�
     assert.equal(rGen.videoSec, 5.2);
   });
 
+  it('実機(2026-12-23): 生成画像は button.image-button の中にあっても数え、それ以外のボタン内の画像は数えない', () => {
+    // 実際のGeminiの構造: single-image.generated-image > ... > button.image-button > img.image
+    const inImageButton = { naturalWidth: 1024, naturalHeight: 1024,
+      closest: s => (s.startsWith('button:not(.image-button)') ? null : (s.startsWith('button') ? { className: 'image-button' } : null)) };
+    const inOtherButton = { naturalWidth: 24, naturalHeight: 24, closest: () => ({ className: 'menu-button' }) };
+    const resp = (imgs) => ({
+      textContent: '', querySelector: () => null,
+      querySelectorAll(sel) { return sel === GM_DETECT.IMAGE_SELECTORS ? imgs : []; }
+    });
+    assert.equal(GM_DETECT.inspectResponse(resp([inImageButton]), GE).images, 1);
+    assert.equal(GM_DETECT.inspectResponse(resp([inOtherButton]), GE).images, 0);
+    assert.equal(GM_DETECT.inspectResponse(resp([inImageButton, inOtherButton]), GE).images, 1);
+  });
+
   it('軽微: 同意取消後は実行中の出力監視(setInterval)を即座に止め、onDone2を呼ばない', () => {
     const intervals = new Map();
     let nextIv = 1;

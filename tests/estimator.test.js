@@ -72,10 +72,10 @@ describe('estimator.js (仕様 1.4 T1〜T21 & X-2)', () => {
     assert.equal(r.qm, 31);
   });
 
-  it('T9: images:1 → 画像は h=2900 に入り w には入らない', () => {
+  it('T9: images:1 → 画像は h=1100 に入り w には入らない', () => {
     const r = GE.estimate({ model: 'flash', think: 'off', inChars: { ja: 60, other: 0 }, outChars: { ja: 0, other: 0 }, images: 1 });
     assert.equal(r.w, 41);
-    assert.equal(r.h, 2900);
+    assert.equal(r.h, 1100);
     assert.equal(r.qm, 0);
   });
 
@@ -114,10 +114,10 @@ describe('estimator.js (仕様 1.4 T1〜T21 & X-2)', () => {
     assert.equal(r.qm, 0);
   });
 
-  it('T15: 重い生成の上限 (images:99→8, videos:9→2, h=1903200)', () => {
+  it('T15: 重い生成の上限 (images:99→8, videos:9→2, h=1888800)', () => {
     const r = GE.estimate({ images: 99, videos: 9 });
-    assert.equal(r.h, 8 * 2900 + 2 * 940000);
-    assert.equal(r.h, 1903200);
+    assert.equal(r.h, 8 * 1100 + 2 * 940000);
+    assert.equal(r.h, 1888800);
   });
 
   it('T16: estimate(null) が例外を出さない', () => {
@@ -166,19 +166,19 @@ describe('estimator.js (仕様 1.4 T1〜T21 & X-2)', () => {
         c0: 40, aOut: 0.40, ratio: 25,
         k: { lite: 0.5, flash: 1, pro: 3, unk: 0.8 },
         think: { off: 0, std: 1000, high: 4000, research: 20000, unk: 0 },
-        jaTok: 1.0, cpt: 4, inDef: 60, outDef: 500, fileTok: 1000, img: 2900, vid: 940000
+        jaTok: 1.0, cpt: 4, inDef: 60, outDef: 500, fileTok: 1000, img: 1100, vid: 940000
       },
       lo: {
         c0: 20, aOut: 0.20, ratio: 25,
         k: { lite: 0.3, flash: 1, pro: 2, unk: 0.3 },
         think: { off: 0, std: 300, high: 1000, research: 5000, unk: 0 },
-        jaTok: 0.7, cpt: 5, inDef: 20, outDef: 100, fileTok: 258, img: 1000, vid: 94000
+        jaTok: 0.7, cpt: 5, inDef: 20, outDef: 100, fileTok: 258, img: 200, vid: 94000
       },
       hi: {
         c0: 60, aOut: 0.80, ratio: 25,
         k: { lite: 0.8, flash: 1, pro: 6, unk: 6 },
         think: { off: 0, std: 3000, high: 16000, research: 100000, unk: 4000 },
-        jaTok: 1.5, cpt: 3, inDef: 500, outDef: 2000, fileTok: 5000, img: 6000, vid: 940000
+        jaTok: 1.5, cpt: 3, inDef: 500, outDef: 2000, fileTok: 5000, img: 4500, vid: 940000
       }
     };
     const expectedHash = crypto.createHash('sha256').update(JSON.stringify(expectedS)).digest('hex');
