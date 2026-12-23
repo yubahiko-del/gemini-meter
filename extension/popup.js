@@ -84,12 +84,14 @@ function drawE1() {
   const on = !!o.me;
 
   $('hdrLabel').textContent = '今日の消費電力（推定）';
-  $('wh').textContent = td.w > 0 ? '約' + (td.lo > 0 && td.hi / td.lo >= 10 ? String(Number((td.w / 1000).toPrecision(1))) : GE.sig2(td.w)) : '0';
+  $('wh').textContent = td.w > 0 ? '約' + GM.parts(td.w, td.im).total : '0';
   $('cnt').textContent = '質問 ' + td.c + '回';
   $('ex').textContent = `CO2 約${GM.sig2Val(GM.co2FromWh(tWh))} g・水 約${GM.sig2Val(GM.waterFromWh(tWh))} mL（推定）`;
 
   $('range').hidden = td.c === 0;
   $('range').textContent = td.c > 0 ? `推定の幅 ${GE.sig2(td.lo)}〜${GE.sig2(td.hi)} Wh` : '';
+  $('parts').hidden = td.c === 0;
+  $('parts').textContent = GM.partsText(td.w, td.im);
   $('heavy').hidden = !(td.h > 0);
   $('heavyVal').textContent = td.h > 0 ? `約${GE.sig2(td.h)} Wh` : '';
   $('modelUnk').hidden = !(wk.modelUnk > 0);
@@ -106,7 +108,20 @@ function drawE1() {
   $('out').hidden = on;
   $('in').hidden = $('acct').hidden = !on;
   $('footNote').textContent = '※推定値です。Web版だけを数えます。文字数だけを数え、本文は保存も送信もしません。';
-  $('joinNote').textContent = '他の参加者に見えるのは、5人以上そろったときのニックネームと改善率・順位だけです。回数や消費電力の量は返しません。文字数だけを数え、本文は保存も送信もしません。';
+  $('joinNote').textContent = '参加すると、ニックネームと直近7日の推定電力（質問・画像・合計）、改善率が参加者全員に見えます。質問の本文や画像は保存も送信もしません。';
+
+  const everyRows = on ? GM.everyone(o) : null;
+  $('every').hidden = !everyRows;
+  if (everyRows) {
+    const max = Math.max(1, ...everyRows.map(r => r.w));
+    $('everyList').replaceChildren(...everyRows.map((r, i) => {
+      const p = GM.parts(r.w, r.im), li = el('li', r.me ? 'me' : ''), top = el('div', 'r'), bar = el('div', 'bar'), b = el('i');
+      top.append(el('span', 'pos', String(i + 1)), el('b', '', r.n + (r.me ? '（あなた）' : '')), el('span', 'metric', p.total + ' Wh'));
+      b.style.width = (r.w / max * 100) + '%'; bar.append(b);
+      li.append(top, bar, el('span', 's', `質問 ${p.q} Wh ＋ 画像 ${p.img} Wh`));
+      return li;
+    }));
+  }
 
   if (!on) return;
 
@@ -206,6 +221,8 @@ function drawV1() {
 
   $('range').hidden = true;
   $('heavy').hidden = true;
+  $('parts').hidden = true;
+  $('every').hidden = true;
   $('modelUnk').hidden = true;
   $('avgMult').textContent = '今日の平均倍率: 軽い質問なみ（回数のみで推定中）';
   $('teamGoal').hidden = true;

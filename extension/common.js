@@ -32,6 +32,36 @@ var GM = {
     if (!(v > 0)) return '0';
     return Number(v.toPrecision(2)).toLocaleString('ja-JP', { maximumFractionDigits: 6 });
   },
+  // 「質問＋画像＝合計」の表示用。小数2桁にそろえ、足し算が画面の上でも必ず合うようにする
+  parts(w, im) {
+    const c = x => Math.round((x || 0) / 10), t = c(w), i = Math.min(t, c(im));
+    const s = x => (x / 100).toLocaleString('ja-JP', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return { total: s(t), q: s(t - i), img: s(i) };
+  },
+  partsText(w, im) { const p = GM.parts(w, im); return `質問 ${p.q} Wh ＋ 画像 ${p.img} Wh ＝ 合計 ${p.total} Wh`; },
+  // 参加者全員の直近7日。自分の行は未送信の分も入れる。合計の多い順
+  everyone(o) {
+    const rows = o?.state2?.week;
+    if (!o?.me || !Array.isArray(rows)) return null;
+    const mine = GM.weekE1(o);
+    return rows.map(r => {
+      let w = (r.q || 0) + (r.im || 0), im = r.im || 0;
+      if (r.me && mine.w > w) { w = mine.w; im = Math.max(im, mine.im); }
+      return { n: String(r.n ?? ''), me: !!r.me, w, im };
+    }).sort((a, b) => b.w - a.w);
+  },
+  // 2.9.6 までに別枠 h へ入れた画像を合計 w に移す（動画は1本 940000 mWh なので余りが画像）。何度呼んでも同じ結果
+  foldImages(map) {
+    let changed = false;
+    for (const k in (map || {})) {
+      const d = map[k], i = d && d.h > 0 ? d.h % 940000 : 0;
+      if (!i) continue;
+      d.h -= i; d.w = (d.w || 0) + i; d.im = (d.im || 0) + i;
+      if ('lo' in d) { d.lo += Math.round(i * 200 / 1100); d.hi += Math.round(i * 4500 / 1100); }
+      changed = true;
+    }
+    return changed;
+  },
   co2FromWh(wh) { return wh * (GM.co2 / GM.wh); },
   waterFromWh(wh) { return wh * (GM.water / GM.wh); },
   // オプトイン状態（cv >= 1 で同意済み）
@@ -48,6 +78,7 @@ var GM = {
       return {
         c: local.c || 0,
         w: local.w || 0,
+        im: local.im || 0,
         lo: local.lo || 0,
         hi: local.hi || 0,
         h: local.h || 0,
@@ -63,9 +94,11 @@ var GM = {
     const c = Math.max(local.c || 0, (srv.c || 0) + unsentC);
     const w = Math.max(local.w || 0, (srv.w || 0) + unsentW);
     const h = Math.max(local.h || 0, (srv.h || 0) + unsentH);
+    const im = Math.min(w, Math.max(local.im || 0, (srv.im || 0) + (accToday?.im || 0) + (outToday?.im || 0)));
     return {
       c,
       w,
+      im,
       lo: local.lo || 0,
       hi: local.hi || 0,
       h,
@@ -76,18 +109,19 @@ var GM = {
   // 直近7日間のローカル e1 集計（不明率監視 F-10 / V-8 用）
   weekE1(o) {
     const ed = (o && o.ed) || {};
-    let c = 0, w = 0, lo = 0, hi = 0, h = 0, modelUnk = 0;
+    let c = 0, w = 0, im = 0, lo = 0, hi = 0, h = 0, modelUnk = 0;
     for (let i = 0; i < 7; i++) {
       const d = ed[GM.jstDay(i)];
       if (!d) continue;
       c += d.c || 0;
       w += d.w || 0;
+      im += d.im || 0;
       lo += d.lo || 0;
       hi += d.hi || 0;
       h += d.h || 0;
       modelUnk += Math.max(0, (Array.isArray(d.qm) ? (d.qm[0] || 0) : 0) - (d.man || 0)); // 手動記録はモデル不明に数えない
     }
-    return { c, w, lo, hi, h, modelUnk, modelUnkRate: c > 0 ? modelUnk / c : 0 };
+    return { c, w, im, lo, hi, h, modelUnk, modelUnkRate: c > 0 ? modelUnk / c : 0 };
   },
   // 未送信回数合計（v1 pending + v2 acc + v2 out）
   pendingCount(o) {

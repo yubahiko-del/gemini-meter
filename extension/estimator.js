@@ -67,6 +67,7 @@
       return {
         fv: FV,
         w: MANUAL,
+        im: 0,
         lo: text({}, S.lo),
         hi: text({}, S.hi),
         h: 0,
@@ -77,24 +78,29 @@
     }
     const im = int(f.images, 8);
     const vd = int(f.videos, 2);
+    // w は「質問＋画像」の合計、im はそのうち画像の分（2026-12-23 変更。以前は画像も h の別枠だった）。
+    // 動画は1本で桁違いに大きいので、これまでどおり別枠 h に入れる
+    const w = Math.min(W_MAX, text(f, S.rep) + im * S.rep.img);
     return {
       fv: FV,
-      w: text(f, S.rep),
-      lo: text(f, S.lo),
-      hi: text(f, S.hi),
-      h: im * S.rep.img + vd * S.rep.vid,
-      hLo: im * S.lo.img + vd * S.lo.vid,
-      hHi: im * S.hi.img + vd * S.hi.vid,
+      w,
+      im: Math.min(w, im * S.rep.img),
+      lo: text(f, S.lo) + im * S.lo.img,
+      hi: text(f, S.hi) + im * S.hi.img,
+      h: vd * S.rep.vid,
+      hLo: vd * S.lo.vid,
+      hHi: vd * S.hi.vid,
       qm: qmask(f)
     };
   }
 
   // 日合計（送信用・表示用）。evs は estimate() の戻り値の配列
   function sumDay(evs) {
-    const r = { c: 0, w: 0, lo: 0, hi: 0, h: 0, man: 0, qm: [0, 0, 0, 0] };
+    const r = { c: 0, w: 0, im: 0, lo: 0, hi: 0, h: 0, man: 0, qm: [0, 0, 0, 0] };
     for (const e of evs || []) {
       r.c++;
       r.w += e.w;
+      r.im += e.im || 0;
       r.lo += e.lo;
       r.hi += e.hi;
       r.h += e.h;

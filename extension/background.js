@@ -95,12 +95,13 @@ async function fail(e) {
 }
 
 /* ---- v2 (Phase 2 / e1) 記録・バッチ送信 ---- */
-function emptyEd() { return { c: 0, w: 0, lo: 0, hi: 0, h: 0, man: 0, qm: [0, 0, 0, 0] }; }
-function emptyAcc(now) { return { c: 0, w: 0, h: 0, man: 0, qm: [0, 0, 0, 0], firstAt: now }; }
+function emptyEd() { return { c: 0, w: 0, im: 0, lo: 0, hi: 0, h: 0, man: 0, qm: [0, 0, 0, 0] }; }
+function emptyAcc(now) { return { c: 0, w: 0, im: 0, h: 0, man: 0, qm: [0, 0, 0, 0], firstAt: now }; }
 
 function addEstToBucket(b, est) {
   b.c += 1;
   b.w += est.w;
+  b.im = (b.im || 0) + (est.im || 0);
   if ('lo' in b) { b.lo += est.lo; b.hi += est.hi; }
   b.h += est.h;
   if (est.qm & GE.Q.MANUAL) b.man += 1;
@@ -112,6 +113,7 @@ function addEstToBucket(b, est) {
 
 function applyDeltaToBucket(b, oldEst, newEst) {
   b.w = Math.max(0, (b.w || 0) + (newEst.w - oldEst.w));
+  b.im = Math.max(0, (b.im || 0) + ((newEst.im || 0) - (oldEst.im || 0)));
   if ('lo' in b) {
     b.lo = Math.max(0, (b.lo || 0) + (newEst.lo - oldEst.lo));
     b.hi = Math.max(0, (b.hi || 0) + (newEst.hi - oldEst.hi));
@@ -300,12 +302,13 @@ async function seal(force = false, now = Date.now()) {
       if (!cur || !(cur.c > 0 || cur.h > 0)) { delete acc[d]; continue; }
       const takeC = Math.min(MAX_DAY_C, Math.floor(cur.c));
       const takeW = Math.min(takeC * GE.W_MAX, Math.max(0, Math.round(cur.w || 0)));
+      const takeIm = Math.min(takeW, Math.max(0, Math.round(cur.im || 0)));
       const takeH = Math.min(MAX_DAY_H, Math.max(0, Math.round(cur.h || 0)));
       const takeMan = Math.min(takeC, Math.max(0, Math.floor(cur.man || 0)));
       const qArr = Array.isArray(cur.qm) ? cur.qm : [0, 0, 0, 0];
       const takeQm = [0, 1, 2, 3].map(i => Math.min(takeC, Math.max(0, Math.floor(qArr[i] || 0))));
 
-      batchDays.push({ d, c: takeC, w: takeW, h: takeH, man: takeMan, qm: takeQm });
+      batchDays.push({ d, c: takeC, w: takeW, im: takeIm, h: takeH, man: takeMan, qm: takeQm });
 
       const remC = cur.c - takeC;
       const remH = Math.max(0, (cur.h || 0) - takeH);
@@ -315,6 +318,7 @@ async function seal(force = false, now = Date.now()) {
         acc[d] = {
           c: Math.max(0, remC),
           w: remC > 0 ? Math.max(0, (cur.w || 0) - takeW) : 0, // c=0 の繰り越しは h のみ（w は c 上限に収まらない）
+          im: remC > 0 ? Math.max(0, (cur.im || 0) - takeIm) : 0,
           h: Math.max(0, (cur.h || 0) - takeH),
           man: Math.max(0, (cur.man || 0) - takeMan),
           qm: [0, 1, 2, 3].map(i => Math.max(0, (qArr[i] || 0) - takeQm[i])),
@@ -598,6 +602,7 @@ const run = {
           acc[t] = {
             c: curEd.c,
             w: curEd.w,
+            im: curEd.im || 0,
             h: curEd.h || 0,
             man: curEd.man || 0,
             qm: Array.isArray(curEd.qm) ? [...curEd.qm] : [0, 0, 0, 0],
@@ -649,7 +654,7 @@ const run = {
       const acc = sameAccount ? (o.acc || {}) : {};
       if (firstLink && !isV1 && curEd && curEd.c > 0 && curEd.c <= 50) {
         acc[GM.jstDay(0)] = {
-          c: curEd.c, w: curEd.w, h: curEd.h || 0, man: curEd.man || 0,
+          c: curEd.c, w: curEd.w, im: curEd.im || 0, h: curEd.h || 0, man: curEd.man || 0,
           qm: Array.isArray(curEd.qm) ? [...curEd.qm] : [0, 0, 0, 0], firstAt: Date.now()
         };
       }
@@ -780,6 +785,11 @@ async function onAlarm() {
 
 async function init() {
   await expireEv();
+  await lock(async () => {
+    const x = await db.get(['ed', 'acc']);
+    const a = GM.foldImages(x.ed), b = GM.foldImages(x.acc);
+    if (a || b) await db.set({ ...(x.ed ? { ed: x.ed } : {}), ...(x.acc ? { acc: x.acc } : {}) });
+  });
   if (!await chrome.alarms.get('flush')) {
     await chrome.alarms.create('flush', { periodInMinutes: 1 });
   }

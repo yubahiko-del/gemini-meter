@@ -165,6 +165,11 @@
   details{border-top:1px solid var(--line);padding-top:4px}
   summary{font-size:12.5px;font-weight:700;cursor:pointer;padding:6px 0}
   .details-body{display:grid;gap:6px;padding:4px 0 2px}
+  .parts{font-size:13px;font-weight:600;margin-top:4px}
+  .every{display:grid;gap:8px}
+  .ev-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .ev-top b{overflow-wrap:anywhere}
+  .ev-top strong{font-size:16px;white-space:nowrap}
   .join-box,.consent-box{background:var(--card);border-radius:14px;padding:12px;font-size:12px;line-height:1.6;display:grid;gap:8px}
   .consent-actions{display:flex;gap:8px;flex-wrap:wrap}
   .btn{appearance:none;-webkit-appearance:none;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:transform 120ms ease-out}
@@ -221,7 +226,8 @@
         <div class="today-line"><span class="today-wh" data-f="tWh">0 Wh</span><span class="muted" data-f="tCnt"></span></div>
         <div class="widthbar" data-f="widthBar" hidden><span class="seg" data-f="widthSeg"></span><span class="dot2" data-f="widthDot"></span></div>
         <span class="muted" data-f="tRange" hidden></span>
-        <div class="heavy" data-f="tHeavy" hidden><span>画像・動画（別枠）</span><span data-f="tHeavyVal"></span></div>
+        <div class="parts" data-f="tParts" hidden></div>
+        <div class="heavy" data-f="tHeavy" hidden><span>動画（別枠・合計に入れません）</span><span data-f="tHeavyVal"></span></div>
       </div>
       <div class="sec">
         <p class="sec-h">今のモード</p>
@@ -251,6 +257,10 @@
           <span class="tier" data-f="tier" data-t="-">計測中</span>
           <span class="muted" data-f="tierNote"></span>
         </div>
+      </div>
+      <div class="sec" data-f="everySec" hidden>
+        <p class="sec-h">みんなの電力（直近7日）</p>
+        <div class="every" data-f="everyList"></div>
       </div>
       <div class="sec" data-f="teamGoalSec" hidden>
         <div class="kv"><p class="sec-h" data-f="teamGoalTitle">チーム目標 −10%</p><strong data-f="teamGoalNow"></strong></div>
@@ -402,12 +412,6 @@
   const phoneMain = wh => {
     const w = pw(wh / 15);
     return w.startsWith('約') ? w : 'およそ' + w;
-  };
-  const fmtTodayWh = (w, lo, hi) => {
-    if (!(w > 0)) return '0';
-    // 幅が10倍を超えたら有効数字1桁、それ以外は2桁
-    if (lo > 0 && hi / lo >= 10) return String(Number((w / 1000).toPrecision(1)));
-    return GE.sig2(w);
   };
 
   const setOpen = next => {
@@ -716,12 +720,25 @@
     showConsent = false;
     f('consentBox').hidden = true;
     f('optInLink').hidden = true;
-    f('tWh').textContent = '約' + fmtTodayWh(td.w, td.lo, td.hi) + ' Wh';
+    f('tWh').textContent = td.c > 0 ? '約' + GM.parts(td.w, td.im).total + ' Wh' : '0 Wh';
     f('tCnt').textContent = td.c + '回';
     drawWidthBar(td.w, td.lo, td.hi);
     f('tRange').hidden = td.c === 0;
     f('tRange').textContent = td.c > 0 ? `推定の幅 ${GE.sig2(td.lo)}〜${GE.sig2(td.hi)} Wh` : '';
+    f('tParts').hidden = td.c === 0;
+    f('tParts').textContent = GM.partsText(td.w, td.im);
     f('tHeavy').hidden = !(td.h > 0);
+    const everyRows = GM.everyone(o);
+    f('everySec').hidden = !everyRows;
+    if (everyRows) {
+      const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+      f('everyList').replaceChildren(...everyRows.map((r, i) => {
+        const p = GM.parts(r.w, r.im), row = mk('div'), top = mk('div', 'ev-top');
+        top.append(mk('b', '', `${i + 1}. ${r.n}${r.me ? '（あなた）' : ''}`), mk('strong', '', p.total + ' Wh'));
+        row.append(top, mk('span', 'muted', `質問 ${p.q} Wh ＋ 画像 ${p.img} Wh`));
+        return row;
+      }));
+    }
     f('tHeavyVal').textContent = td.h > 0 ? `約${GE.sig2(td.h)} Wh` : '';
     // 警告は「今のモードが不明」のときだけ。過去7日の件数は「くわしく」へ
     f('modelWarn').hidden = cur.known;
@@ -827,6 +844,8 @@
     f('widthBar').hidden = true;
     f('tRange').hidden = true;
     f('tHeavy').hidden = true;
+    f('tParts').hidden = true;
+    f('everySec').hidden = true;
     f('modelWarn').hidden = true;
     f('modelUnkNote').hidden = true;
     f('avgMult').textContent = '今日の平均倍率: 軽い質問なみ（回数のみで推定中）';

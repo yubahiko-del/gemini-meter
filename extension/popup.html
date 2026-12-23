@@ -81,7 +81,8 @@ a{color:inherit}
   <section id="tt">
     <h2>今日の電力を家の電気にすると</h2>
     <p class="s" id="range" hidden></p>
-    <div class="heavy" id="heavy" hidden><span>画像・動画（別枠）</span><span id="heavyVal"></span></div>
+    <p id="parts" style="font-weight:700;margin:4px 0" hidden></p>
+    <div class="heavy" id="heavy" hidden><span>動画（別枠・合計に入れません）</span><span id="heavyVal"></span></div>
     <dl>
       <div><dt>スマホの充電</dt><dd><span id="hp"></span><small id="hpSub" hidden></small></dd></div>
       <div class="y"><dt>電気代</dt><dd><span id="hy"></span><small id="hySub" hidden></small></dd></div>
@@ -107,7 +108,7 @@ a{color:inherit}
       <input id="inv" autocomplete="off">
       <button class="k">参加する</button>
     </form>
-    <p class="s" id="joinNote" style="margin-top:6px">他の参加者に見えるのは、5人以上そろったときのニックネームと改善率・順位だけです。回数や消費電力の量は返しません。文字数だけを数え、本文は保存も送信もしません。</p>
+    <p class="s" id="joinNote" style="margin-top:6px">参加すると、ニックネームと直近7日の推定電力（質問・画像・合計）、改善率が参加者全員に見えます。質問の本文や画像は保存も送信もしません。</p>
     <details>
       <summary>前の記録とつなげる</summary>
       <form id="link">
@@ -119,6 +120,11 @@ a{color:inherit}
   </section>
 
   <section id="in" hidden>
+    <div id="every" style="margin-bottom:14px" hidden>
+      <h2>みんなの電力（直近7日）</h2>
+      <p class="s">大きい数字が合計（質問＋画像）です。すべて推定値です。</p>
+      <ol id="everyList"></ol>
+    </div>
     <div class="team-goal" id="teamGoal" hidden>
       <div class="team-goal-h"><span id="tgTitle">チーム目標 −10%</span><span id="tgNow"></span></div>
       <div class="bar"><i class="team" id="tgBar"></i></div>
@@ -152,7 +158,7 @@ a{color:inherit}
     <ul class="about-list">
       <li>表示する Wh は相対的な目安で、実測値ではありません。軽い質問（Flash・思考なし・短い質問1回）を Google 公表の中央値 0.24 Wh に合わせ、倍率は「軽い質問の○倍」で表示しています。</li>
       <li>モデル係数（Lite 0.5 / Flash 1.0 / Pro 3.0 / 不明 0.8）、出力は入力の25倍の重み、思考トークンは固定値（思考レベル中 1,000 / 高 4,000 / Deep Research 20,000）で推定しています。</li>
-      <li>文字数は日本語 約1文字=1トークン、その他 約4文字=1トークンで換算し、画像・動画生成はランキング外の別枠で表示します。画像1枚は約1.1 Wh（幅0.2〜4.5 Wh）としています。Googleが画像生成の電力を公開していないため、一般的な画像生成AIの測定値（ML.ENERGY）からの推定で、Gemini自体の値ではありません。</li>
+      <li>文字数は日本語 約1文字=1トークン、その他 約4文字=1トークンで換算し、画像は質問の電力に足して「合計」に入れ、内訳も表示します。動画は1本の値が桁違いに大きいので、合計に入れず別枠で表示します。画像1枚は約1.1 Wh（幅0.2〜4.5 Wh）としています。Googleが画像生成の電力を公開していないため、一般的な画像生成AIの測定値（ML.ENERGY）からの推定で、Gemini自体の値ではありません。</li>
       <li>基準値（E_base）は記録開始の翌日から14日間（利用日5日・20回以上、不足時は最長28日）の1利用日あたり推定Whで固定します。</li>
       <li>回数だけの旧データとは中身と単位が異なるため、新しい推定式では旧データを基準に使わず、改めて14日間で基準をつくります。</li>
       <li>エアコンは 500 W、照明は 8 W、スマホ電池は 15 Wh として計算しています。CO2（0.03 g）・水（0.26 mL）は 0.24 Wh あたりとして Wh に比例換算しています。</li>
