@@ -345,16 +345,20 @@ function watchGemini(onAsk, opts) {
         }
       }
 
-      if (Date.now() - startMs >= maxMs) {
+      // 画像を作っている途中なら、時間がかかっても最長10分までは待つ
+      const limit = target && GM_DETECT.imageGenPending(target) ? Math.max(maxMs, 600000) : maxMs;
+      if (Date.now() - startMs >= limit) {
         finish(true);
       }
     }, 1000);
   }
 
   let g = null, weak = 0; // g: まだ数えていない操作
+  let late = null; // 先に数えた質問。遅れて画面に出たとき二重に数えないための控え
 
   const arm = (strong, captureInput) => {
     if (!strong && g && g.strong && Date.now() - g.t < 5000) return;
+    if (!strong && late && Date.now() - late.t < 60000 && count('user-query') <= late.u) return;
     clearTimeout(weak); weak = 0;
     const had = filled();
     let feat = null;
@@ -374,13 +378,19 @@ function watchGemini(onAsk, opts) {
       feat = { model: mt.model, think: mt.think, inChars, files };
     }
     const me = g = { ...now(), strong, t: Date.now(), had, feat };
-    if (strong) setTimeout(() => { // 予備: Geminiの部品名が変わって個数を数えられないとき
-      if (g === me && me.had && !filled() && !count('user-query')) hit('backup');
+    if (strong) setTimeout(() => { // 送信されて入力欄は空になったのに、質問がまだ画面に出ないとき（通信が遅い・部品名が変わった）
+      if (g === me && me.had && !filled()) hitLate();
     }, 5000);
     check();
   };
 
   const dg = (w) => { try { if (typeof GM !== 'undefined' && GM.diag) GM.diag('検知', w); } catch { /* 調査用 */ } };
+  // 質問の表示を待たずに数え、回答の監視も始める（2026-12-23: 以前は0.24 Wh固定で終わり、あとから出る画像を数えもらしていた）
+  const hitLate = () => {
+    const u = g.u;
+    hit(isOptedIn() && g.feat ? 'late' : 'backup');
+    late = { u, t: Date.now() };
+  };
   const hit = how => {
     dg('数えた ' + how + ' 同意=' + isOptedIn());
     const snap = g;
