@@ -1230,10 +1230,11 @@
     }
     if (cur.known) prevMult = cur.mult;
   }, 800);
+  try { GM.diag('画面', '起動 ' + String(location.pathname).split('/').slice(0, 2).join('/')); } catch { /* 調査用 */ }
   const stop = watchGemini(
     how => {
       if (!alive()) { handleStale(); return; }
-      chrome.runtime.sendMessage({ k: 'ask', how }).catch(() => {});
+      chrome.runtime.sendMessage({ k: 'ask', how }).then(() => GM.diag('画面', 'ask 送信OK'), e => GM.diag('画面', 'ask 送信失敗 ' + (e && e.message)));
       // v1: 揺れ表示はせず、送信時点で +0.24Wh を確定表示
       if (typeof GE !== 'undefined') showDone(240, false, shownWh, shownWh + 0.24, shownCnt + 1);
     },
@@ -1241,7 +1242,7 @@
       isOptedIn: () => GM.e1Enabled(o),
       onAsk2: (eid, how, feat) => {
         if (!alive()) { handleStale(); return; }
-        chrome.runtime.sendMessage({ k: 'ask2', eid, how, f: feat }).catch(() => {});
+        chrome.runtime.sendMessage({ k: 'ask2', eid, how, f: feat }).then(() => GM.diag('画面', 'ask2 送信OK'), e => GM.diag('画面', 'ask2 送信失敗 ' + (e && e.message)));
         if (feat?.backup && typeof GE !== 'undefined') {
           showDone(240, false, shownWh, shownWh + 0.24, shownCnt + 1);
         }

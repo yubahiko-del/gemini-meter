@@ -1,6 +1,19 @@
 // 根拠: Elsworth et al. (Google, 2025) 表2。質問1回あたりの中央値
 var GM = {
   wh: 0.24, co2: 0.03, water: 0.26,
+  // 不具合調査用の短い記録（2026-12-23）。何が起きたかと時刻だけで、質問・回答の文章は入れない。
+  // chrome.storage.local の diag_page（画面側）と diag_bg（裏側）に最新40件ずつ。開発者ツールの Application → Extension storage → Local で見られる
+  diag(where, what) {
+    try {
+      if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+      const d = new Date(), t = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+      const line = t + ' ' + where + ': ' + String(what).slice(0, 120);
+      // 書き込みが重なって消えないよう、1件ずつ順番に保存する。裏側（bg）と画面側は別の場所に分ける
+      const key = where === 'bg' ? 'diag_bg' : 'diag_page';
+      GM._diagQ = (GM._diagQ || Promise.resolve()).then(() => chrome.storage.local.get(key))
+        .then(o => chrome.storage.local.set({ [key]: (o[key] || []).concat(line).slice(-40) })).catch(() => {});
+    } catch { /* 記録できなくても本体は止めない */ }
+  },
   CV: 1,
   api: 'https://script.google.com/macros/s/AKfycbyOkJlWK38_y4-VEzndgFDyyqXlStvHOI5yqixAD5JZ5Vmdc2dKjvI5aW6cAWfCr-4/exec',
   day(n = 0) {

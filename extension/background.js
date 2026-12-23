@@ -3,7 +3,7 @@ if (typeof importScripts === 'function') {
 }
 const db = chrome.storage.local;
 let q = Promise.resolve(); // 保存の順番待ち
-const lock = f => { const r = q.then(f); q = r.catch(e => console.error(e)); return r; };
+const lock = f => { const r = q.then(f); q = r.catch(e => { console.error(e); GM.diag('bg', 'エラー ' + (e && e.message)); }); return r; };
 
 const BACKOFF_MINS = [1, 2, 4, 8, 16, 30];
 const EV_EXPIRE_MS = 12 * 60 * 1000; // B-7: research打ち切り(600秒)より長くし、done2確定を先に受け取る（監査20261219 指摘6）
@@ -733,6 +733,7 @@ const run = {
 };
 
 function handleMessage(m, s, reply) {
+  if (m && /^(ask|ask2|done2)$/.test(m.k)) GM.diag('bg', '受信 ' + m.k + (m.how ? ' ' + m.how : ''));
   if (m?.k === 'ask') {
     db.get(['cv', 'state2', 'v1Fallback']).then(o => {
       if (m.how === 'manual' && GM.e1Enabled(o)) {

@@ -361,7 +361,9 @@ function watchGemini(onAsk, opts) {
     check();
   };
 
+  const dg = (w) => { try { if (typeof GM !== 'undefined' && GM.diag) GM.diag('検知', w); } catch { /* 調査用 */ } };
   const hit = how => {
+    dg('数えた ' + how + ' 同意=' + isOptedIn());
     const snap = g;
     g = null; clearTimeout(weak); weak = 0;
     if (isOptedIn() && onAsk2 && typeof GE !== 'undefined') {
@@ -391,7 +393,7 @@ function watchGemini(onAsk, opts) {
   const waiting = n => n.u - n.m > g.u - g.m;
   function check() {
     if (!g) return;
-    if (Date.now() - g.t > 8000) { g = null; clearTimeout(weak); weak = 0; return; }
+    if (Date.now() - g.t > 8000) { if (g.strong) dg('8秒待っても質問が増えず取りやめ 質問' + count('user-query') + '・回答' + count('model-response')); g = null; clearTimeout(weak); weak = 0; return; }
     const n = now();
     if (g.strong) { if (n.u > g.u || waiting(n)) hit('send'); return; }
     // 会話の中のボタンや候補カードを押したあと、同じ会話で質問がちょうど1つ増えたら数える。
@@ -405,6 +407,7 @@ function watchGemini(onAsk, opts) {
   }
 
   const key = e => {
+    if (e.key === 'Enter' && e.target.closest?.('.ql-editor')) dg('Enter shift=' + e.shiftKey + ' 変換中=' + (e.isComposing || e.keyCode === 229) + ' 入力あり=' + filled());
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && e.target.closest?.('.ql-editor') && filled()) {
       arm(true, true);
     }
@@ -413,6 +416,7 @@ function watchGemini(onAsk, opts) {
     if (e.composedPath?.().some(el => el?.id === 'gemini-power-meter')) return;
     const t = e.target; if (!t.closest) return;
     if (t.closest('.send-button, [data-test-id="send-button-container"]')) {
+      dg('送信ボタン 入力あり=' + filled());
       if (filled() || count(GM_DETECT.FILE_SELECTORS)) arm(true, true);
       return;
     }
