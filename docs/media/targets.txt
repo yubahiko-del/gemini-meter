@@ -1,0 +1,49 @@
+# README用GIFのポインター座標表（各生成スクリプトが自分の節を書き換える）
+# 座標はGIF上のpx。center=実測した対象の中心を変換した値、pointer=そのコマのポインター位置
+
+## demo-compare (1160x840, 25fps)
+# 元動画(720x1566)の実測中心 -> to_world() -> cam_map()。タップが始まる最初のコマでポインター中心と比較
+L BADGE_N      src=(655,362) src_t=  2.33s out_t= 7.730s frame=194 center=( 514.22, 221.67) pointer=( 514.22, 221.67) delta=(0.00,0.00) zoom=1.00  # パネルが開き始める 2.40s（Neonはアプリ案内バナーなしの配置）
+L CLOSE_N      src=(640,472) src_t=  5.00s out_t=10.400s frame=260 center=( 470.76, 215.55) pointer=( 470.76, 215.55) delta=(0.00,0.00) zoom=1.50  # パネルの×。閉じ始め 5.07s
+L SEND_N       src=(618,1308) src_t=  6.57s out_t=12.570s frame=315 center=( 496.69, 670.02) pointer=( 496.69, 670.02) delta=(0.00,0.00) zoom=1.00  # 送信ボタン。吹き出しが出る 6.63s
+R MODE_H       src=(205,364) src_t= 11.97s out_t= 5.700s frame=143 center=( 712.09, 222.62) pointer=( 712.09, 222.62) delta=(0.00,0.00) zoom=1.00  # 「Neon 標準 ▾」。メニューが開き始める 12.03s
+R HELIUM_ITEM  src=(340,590) src_t= 13.27s out_t= 7.000s frame=175 center=( 776.03, 329.73) pointer=( 776.03, 329.73) delta=(0.00,0.00) zoom=1.00  # 「日々の暮らしをサポート／ヘリウム」。選択されてメニューが閉じる 13.33s
+R BADGE_H      src=(655,450) src_t= 14.50s out_t= 8.230s frame=206 center=( 925.87, 263.12) pointer=( 925.87, 263.12) delta=(0.00,0.00) zoom=1.00  # バッジ。パネルが開き始める 14.57s
+R CLOSE_H      src=(642,560) src_t= 17.80s out_t=11.530s frame=289 center=( 919.06, 315.51) pointer=( 919.06, 315.51) delta=(0.00,0.00) zoom=1.00  # パネルの×。閉じ始め 17.87s
+R SEND_KB      src=(620,747) src_t= 28.83s out_t=12.860s frame=322 center=( 908.64, 404.14) pointer=( 908.64, 404.14) delta=(0.00,0.00) zoom=1.00  # キーボード表示中の送信ボタン。吹き出しが出る 28.90s
+
+## install-chrome (1160x720, 25fps)
+# real-shots2 の実測(1920x1080) -> to_canvas()。クリック/輪のコマでカーソル先端と比較
+# S=0.52591 X_OFF=75 Y_OFF=70 CROP_TOP=38
+ring  zip      src=(67,187) t=  4.24s frame=106 center=( 110.24, 148.36) tip=( 110.24, 148.36) delta=(0.00,0.00)
+click extract  src=(138,572) t=  5.24s frame=131 center=( 147.58, 350.84) tip=( 147.58, 350.84) delta=(0.00,0.00)
+ring  folder   src=(67,187) t=  6.16s frame=154 center=( 110.24, 148.36) tip=( 110.24, 148.36) delta=(0.00,0.00)
+ring  address  src=(420,116) t=  7.44s frame=186 center=( 295.88, 111.02) tip=( 295.88, 111.02) delta=(0.00,0.00)
+click devmode  src=(1888,181) t=  9.36s frame=234 center=(1067.92, 145.21) tip=(1067.92, 145.21) delta=(0.00,0.00)
+click load     src=(221,251) t= 11.40s frame=285 center=( 191.23, 182.02) tip=( 191.23, 182.02) delta=(0.00,0.00)
+ring  extrow   src=(700,210) t= 12.40s frame=310 center=( 443.14, 160.46) tip=( 443.14, 160.46) delta=(0.00,0.00)
+click select   src=(1437,934) t= 13.80s frame=345 center=( 830.74, 541.22) tip=( 830.74, 541.22) delta=(0.00,0.00)
+ring  toggle   src=(968,630) t= 14.84s frame=371 center=( 584.08, 381.34) tip=( 584.08, 381.34) delta=(0.00,0.00)
+click badge    src=(1782,263) t= 16.28s frame=407 center=(1012.17, 188.33) tip=(1012.17, 188.33) delta=(0.00,0.00)
+click consent  src=(1624,664) t= 17.20s frame=430 center=( 929.08, 399.22) tip=( 929.08, 399.22) delta=(0.00,0.00)
+ring  wh       src=(1580,413) t= 18.08s frame=452 center=( 905.94, 267.22) tip=( 905.94, 267.22) delta=(0.00,0.00)
+
+## install-safari (1160x720, 25fps)
+# 元動画(720x1560)の実測 -> src_uv() -> screen_xy()。タップが始まる最初のコマでポインター中心と比較
+# content=(107,73,290x536)
+scene 0     CLOUD      src=(310,410) t=  3.79s frame= 95 center=( 231.86, 197.93) pointer=( 231.86, 197.93) delta=(0.00,0.00)
+scene 1     FOLDER     src=(167,1186) t=  5.21s frame=131 center=( 174.26, 510.67) pointer=( 174.26, 510.67) delta=(0.00,0.00)
+scene 2     FILE       src=(200,930) t=  7.31s frame=183 center=( 187.56, 407.50) pointer=( 187.56, 407.50) delta=(0.00,0.00)
+scene 3     DOTS       src=(690,458) t=  9.18s frame=230 center=( 384.92, 217.28) pointer=( 384.92, 217.28) delta=(0.00,0.00)
+scene 3     DOWNLOAD   src=(272,316) t= 10.20s frame=256 center=( 216.56, 160.05) pointer=( 216.56, 160.05) delta=(0.00,0.00)
+scene 3     DIALOG     src=(556,886) t= 11.84s frame=297 center=( 330.94, 389.76) pointer=( 330.94, 389.76) delta=(0.00,0.00)
+scene 4     DLROW      src=(282,282) t= 13.63s frame=341 center=( 220.58, 146.35) pointer=( 220.58, 146.35) delta=(0.00,0.00)
+scene 5     US_FOLDER  src=(128,476) t= 15.38s frame=385 center=( 158.56, 224.53) pointer=( 158.56, 224.53) delta=(0.00,0.00)
+scene 6     SAVE       src=(632,178) t= 17.46s frame=437 center=( 361.56, 104.43) pointer=( 361.56, 104.43) delta=(0.00,0.00)
+scene 7     TITLE      src=(336,148) t= 18.64s frame=466 center=( 242.33,  92.34) pointer=( 242.33,  92.34) delta=(0.00,0.00)
+scene 8     MENU_US    src=(216,814) t= 21.64s frame=541 center=( 194.00, 360.75) pointer=( 194.00, 360.75) delta=(0.00,0.00)
+scene 9     ALWAYS     src=(360,981) t= 23.07s frame=577 center=( 252.00, 428.05) pointer=( 252.00, 428.05) delta=(0.00,0.00)
+scene 10    SITE       src=(360,896) t= 25.76s frame=644 center=( 252.00, 393.79) pointer=( 252.00, 393.79) delta=(0.00,0.00)
+scene 10    BADGE      src=(525,450) t= 26.73s frame=669 center=( 318.46, 214.05) pointer=( 318.46, 214.05) delta=(0.00,0.00)
+scene 11    AGREE      src=(304,988) t= 28.43s frame=711 center=( 229.44, 430.87) pointer=( 229.44, 430.87) delta=(0.00,0.00)
+scene close BADGE      src=(525,450) t= 29.78s frame=745 center=( 318.46, 214.05) pointer=( 318.46, 214.05) delta=(0.00,0.00)

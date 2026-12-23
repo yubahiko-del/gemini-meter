@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>電力メーター UIモック v2（白と緑の計器）</title>
+<style>
+  body{margin:0;min-height:100dvh;background:linear-gradient(160deg,#f4f8f4,#eef4ee);font-family:"Hiragino Sans","Yu Gothic UI",Meiryo,-apple-system,sans-serif}
+  @media(prefers-color-scheme:dark){body{background:linear-gradient(160deg,#1c211d,#232a24)}}
+  .mock-note{position:fixed;left:16px;bottom:12px;font-size:12px;color:#888;max-width:60vw}
+  .demo-btn{position:fixed;left:16px;bottom:56px;min-height:40px;padding:8px 16px;border-radius:999px;border:1.5px solid #2F7D4F;background:#FFFFFF;color:#17301F;font:700 13px/1.4 sans-serif;cursor:pointer;touch-action:manipulation}
+  .demo-btn:active{transform:scale(.97)}
+  .demo-btn.gust-btn{bottom:108px}
+  @media(prefers-color-scheme:dark){.demo-btn{background:#F7F9F7;color:#17301F;border-color:#2F7D4F}}
+  #host{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(24px + env(safe-area-inset-top))}
+</style>
+</head>
+<body>
+<div id="host"></div>
+<button type="button" class="demo-btn gust-btn" id="gustBtn">風で葉が飛んで戻るのを再生</button>
+<button type="button" class="demo-btn" id="demoBtn">生成中アニメーションを再生</button>
+<p class="mock-note">UIモック v2（サンプル値: Neon 高・軽い質問の23倍／今日 約7.3 Wh・2回／幅 0.96〜40 Wh）。バッジ2行＋パネル開状態。待機中は枠内の葉ロゴがふわっと浮遊し、風ボタンで右→左の風に葉ロゴが左へ飛び出して右から戻り、生成中は葉が豆電球に変わってビリビリ震え、風の往復はJS駆動の連続関数で滑らかに動きます（アニメーションv4）。ダークモードはOS設定に追従。</p>
+<script>
+const host = document.getElementById('host');
+const root = host.attachShadow({ mode: 'open' });
+root.innerHTML = `
+<style>
+  :host{all:initial;
+    --accent:#1F6E46;--accent-ink:#FFFFFF;--accent-sub:#DCEBE2;--accent-edge:transparent;
+    --paper:#FFFFFF;--ink:#1D2A20;--sub:#55665A;
+    --line:#D5DFD8;--leaf:#276A42;--leaf-soft:#E3F1E6;
+    --card:#F2F7F3;--focus:#2F7D4F;--track:#E3EAE5;--fill:#2F7D4F;
+    --shadow:0 4px 20px rgba(38,77,52,.13),0 1px 3px rgba(38,77,52,.07);
+    --sun:var(--accent);--sun-edge:var(--accent);--sun-ink:var(--accent-ink);
+    --amber:var(--focus);--brass:var(--accent);--gauge:var(--fill)}
+  @media(prefers-color-scheme:dark){:host{
+    --accent:#237A4C;--accent-sub:#DDEDE3;
+    --paper:#F3F6F4;--line:#CBD6CF;
+    --shadow:0 6px 24px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.3)}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  .wrap{display:flex;flex-direction:column;align-items:flex-end;gap:8px;font:13px/1.5 "Hiragino Sans","Yu Gothic UI",Meiryo,-apple-system,sans-serif;color:var(--ink)}
+  .glass{background:var(--paper);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);border:1px solid var(--line);box-shadow:var(--shadow)}
+  .badge-wrap{position:relative;display:flex}
+  .badge{position:relative;overflow:hidden;appearance:none;-webkit-appearance:none;background:var(--accent);color:var(--accent-ink);
+    border:1.5px solid var(--accent-edge);border-radius:999px;min-height:44px;padding:5px 14px 5px 10px;
+    box-shadow:0 2px 10px rgba(47,125,79,.16);font:inherit;cursor:pointer;touch-action:manipulation;
+    display:flex;align-items:center;gap:8px;text-align:left;
+    transition:transform 120ms ease-out,box-shadow 120ms ease-out}
+  .badge:active{transform:scale(.97) translateY(1px)}
+  .badge.pop{animation:gm-pop 280ms cubic-bezier(.2,.8,.2,1)}
+  @keyframes gm-pop{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(47,125,79,0)}50%{transform:scale(1.04);box-shadow:0 0 0 4px rgba(47,125,79,.18)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(47,125,79,0)}}
+  .badge:focus-visible{outline:2px solid #FFFFFF;outline-offset:0;box-shadow:0 0 0 4px var(--accent)}
+  .close:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .logo{width:18px;height:18px;flex-shrink:0;color:var(--leaf)}
+  .badge .logo{color:var(--accent-ink)}
+  .logo svg{width:100%;height:100%;display:block}
+  /* 葉のアニメーション（設計2026-12-19）: 待機の浮遊・風と葉ロゴの往復・生成中の吸い込み */
+  .lg{display:inline-flex;width:18px;height:18px;flex-shrink:0;position:relative}
+  .lg svg{width:100%;height:100%;overflow:visible}
+  .lg .lf-all{transform-box:view-box;transform-origin:21% 79%}
+  /* アニメーション v3（実機フィードバック2026-12-19）: 枠の外に緑要素は置かない。
+     葉は枠内のロゴだけ。風は右→左で、葉ロゴが左へ飛び出して消え、
+     少し間をおいて右から風に乗って戻り定位置に収まる。transform/opacityのみ。 */
+  .badge-wrap.idle .lg .lf-all{animation:gm-leaf-float 3200ms cubic-bezier(.45,0,.55,1) infinite}
+  @keyframes gm-leaf-float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-2.5px) rotate(6deg)}}
+  .badge-wrap.sleep .lg .lf-all{animation-play-state:paused}
+  .wind{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+  .wind i{position:absolute;right:-44px;height:2px;width:38px;border-radius:2px;background:rgba(255,255,255,.75);opacity:0}
+  .wind i:nth-child(1){top:9px}
+  .wind i:nth-child(2){top:20px;width:28px}
+  .wind i:nth-child(3){top:31px;width:44px}
+  /* 風の筋と葉の往復はJS駆動（gustFrame、連続関数）。CSSは配置だけ */
+  .badge-wrap.gust .lg{z-index:2;will-change:transform,opacity}
+  .ring{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;border:2px solid transparent;border-top-color:#FFE58A;border-bottom-color:rgba(255,229,138,.45);opacity:0;transform:scale(.7);transition:opacity 200ms ease-out,transform 260ms cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+  .badge.gen .ring{opacity:1;transform:scale(1);animation:gm-ring 900ms linear infinite}
+  @keyframes gm-ring{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  .spk{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#FFF3B8;box-shadow:0 0 4px 1px rgba(255,214,90,.8);opacity:0;pointer-events:none}
+  .badge.gen .spk{animation:gm-spk 900ms cubic-bezier(.55,0,.85,.35) infinite}
+  .badge.gen .spk:nth-of-type(3){animation-delay:225ms}
+  .badge.gen .spk:nth-of-type(4){animation-delay:450ms}
+  .badge.gen .spk:nth-of-type(5){animation-delay:675ms}
+  @keyframes gm-spk{0%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(1)}15%{opacity:1}85%{opacity:.9}100%{opacity:0;transform:translate(0,0) scale(.3)}}
+  .lg .lf{transform-box:fill-box;transform-origin:50% 90%}
+  /* 計算中は葉→豆電球: ビリビリ震えて発光が明滅し、ときどき強く光る */
+  .lg .lf-all{transition:opacity 160ms ease-out}
+  .badge.gen .lg .lf-all{opacity:0}
+  .lg .bulb{opacity:0;transform-box:view-box;transform-origin:50% 46%;transform:scale(.7);transition:opacity 160ms ease-out,transform 260ms cubic-bezier(.34,1.56,.64,1)}
+  .badge.gen .lg .bulb{opacity:1;transform:scale(1)}
+  .lg .bulb-glow{fill:#FFE58A;stroke:none;opacity:0}
+  .badge.gen .lg .bulb-glow{animation:gm-bulb-glow 1400ms linear infinite}
+  @keyframes gm-bulb-glow{0%,100%{opacity:.16}5%{opacity:.55}9%{opacity:.2}13%{opacity:.5}18%{opacity:.22}46%{opacity:.3}50%{opacity:.58}55%{opacity:.24}82%{opacity:.34}86%{opacity:.52}91%{opacity:.2}}
+  .lg .bulb-glass{fill:rgba(255,229,138,.28)}
+  .lg .fil{stroke:#FFE58A;fill:none}
+  .badge.gen .lg .fil{animation:gm-fil 1400ms steps(1,end) infinite}
+  @keyframes gm-fil{0%{opacity:.65}5%{opacity:1}9%{opacity:.7}13%{opacity:1}18%{opacity:.72}50%{opacity:1}55%{opacity:.7}86%{opacity:1}91%,100%{opacity:.65}}
+  .lg .rays{stroke:#FFE58A;opacity:.85}
+  .badge.gen .lg .bulb-buzz{transform-box:view-box;transform-origin:50% 46%;animation:gm-bulb-buzz 110ms linear infinite}
+  @keyframes gm-bulb-buzz{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(.6px,-.4px) rotate(1.6deg)}50%{transform:translate(-.5px,.3px) rotate(-1.4deg)}75%{transform:translate(.4px,.5px) rotate(1deg)}}
+  .badge-wrap.done .lg{animation:gm-leaf-hop 380ms cubic-bezier(.3,0,.4,1) 1}
+  @keyframes gm-leaf-hop{0%,100%{transform:translateY(0) rotate(-6deg)}45%{transform:translateY(-5px) rotate(10deg)}}
+  /* 生成中はバッジ下辺の進み具合バー＋葉の吸い込み表現（設計2026-12-19 §4） */
+  .gen-bar{position:absolute;left:14px;right:14px;bottom:3px;height:3px;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 300ms ease-out}
+  .badge.gen .gen-bar{opacity:1}
+  .badge.gen-fade .gen-bar{opacity:0}
+  .gen-bar i{display:block;height:100%;width:30%;background:#FFE58A;transform:translateX(-100%)}
+  .badge.gen .gen-bar i{animation:gm-gen-slide 2.4s linear infinite}
+  .badge.gen-slow .gen-bar i{animation-duration:3.6s}
+  @keyframes gm-gen-slide{from{transform:translateX(-100%)}to{transform:translateX(333%)}}
+  .badge.gen-det .gen-bar i{width:100%;transform-origin:left center;animation:none;transition:transform 250ms linear}
+  .badge.gen-finish .gen-bar i{transition:transform 200ms linear}
+  .gen-dots span{opacity:0;animation:gm-dots 1.2s steps(1,end) infinite}
+  .gen-dots span:nth-child(2){animation-delay:.3s}
+  .gen-dots span:nth-child(3){animation-delay:.6s}
+  @keyframes gm-dots{0%{opacity:0}25%,100%{opacity:1}}
+  .b-texts{display:flex;flex-direction:column;justify-content:center;line-height:1.25}
+  .b-text{min-width:9.5em}
+  .b-main{font-size:12px;white-space:nowrap}
+  .b-main .num{font-size:17px;font-weight:700;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+  .b-sub{font-size:11px;color:var(--accent-sub);font-variant-numeric:tabular-nums;white-space:nowrap;transition:opacity 160ms ease-out}
+  .gen-num{display:inline-block;min-width:4.5ch;font-variant-numeric:tabular-nums}
+  .chev{font-size:10px;line-height:1;color:var(--accent-sub)}
+  .chip{position:absolute;top:calc(100% + 6px);right:0;z-index:2;pointer-events:none;background:var(--leaf-soft);color:var(--leaf);border:1px solid var(--line);border-radius:999px;
+    padding:4px 12px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0}
+  .chip.show{animation:gm-chip 2000ms linear forwards}
+  @keyframes gm-chip{0%{opacity:0;transform:translateY(4px);animation-timing-function:ease-out}9%{opacity:1;transform:translateY(0)}89%{opacity:1;transform:translateY(0);animation-timing-function:ease-in}100%{opacity:0;transform:translateY(-4px)}}
+  .panel{width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 160px);overflow-y:auto;border-radius:20px}
+  .p-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0}
+  .p-title{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--sub);margin:0}
+  .close{position:relative;appearance:none;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--sub);font:400 15px/1 sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
+  .close::before{content:"";position:absolute;inset:-8px}
+  .p-body{padding:8px 16px 16px;display:grid;gap:14px}
+  .sec{display:grid;gap:6px}
+  .sec + .sec{border-top:1px solid var(--line);padding-top:12px}
+  .sec-h{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--sub);margin:0}
+  .today-line{font-size:13px;font-variant-numeric:tabular-nums}
+  .today-line b{font-size:20px}
+  .muted{color:var(--sub);font-size:12px;line-height:1.5}
+  .rangebar{position:relative;height:6px;border-radius:3px;background:var(--track);margin:4px 2px 0}
+  .rangebar i{position:absolute;top:0;height:100%;border-radius:3px;background:var(--fill)}
+  .rangebar b{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:#1F5C38;border:2px solid #FFFFFF;box-shadow:0 0 0 1.5px var(--ink),0 1px 4px rgba(0,0,0,.3);transform:translate(-50%,-50%)}
+  .mode-head{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;line-height:1.4}
+  .mode-head .logo{color:var(--leaf)}
+  .mode-head .num{font-size:19px;font-variant-numeric:tabular-nums}
+  .gauge-wrap{padding:2px 2px 0}
+  .gauge{position:relative;height:6px;border-radius:3px;background:var(--track);box-shadow:inset 0 0 0 1px #B9C9BE}
+  .gauge-fill{position:absolute;left:0;top:0;bottom:0;width:68%;border-radius:inherit;background:linear-gradient(90deg,#2F7D4F 0%,#6FB287 55%,#CDEBD6 82%,#FFFFFF 100%);box-shadow:inset 0 0 0 1px rgba(31,92,56,.35)}
+  .gauge-dot{position:absolute;z-index:2;top:50%;width:12px;height:12px;border-radius:50%;background:#1F5C38;border:2px solid #FFFFFF;box-shadow:0 0 0 1.5px var(--ink),0 1px 4px rgba(0,0,0,.3);transform:translate(-50%,-50%)}
+  .gauge-ticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--sub);margin-top:3px}
+  .conv{display:grid;gap:8px}
+  .conv-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .conv-row .k{font-size:12px;color:var(--sub);flex-shrink:0}
+  .conv-row .v{font-size:15px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .conv-row .v small{display:block;font-size:11px;font-weight:400;color:var(--sub)}
+  .conv-note{font-size:10.5px;color:var(--sub);line-height:1.55;margin:0}
+  .eco{background:var(--leaf-soft);color:var(--leaf);border-radius:14px;padding:10px 12px;font-size:12px;line-height:1.6;display:flex;gap:8px;align-items:flex-start}
+  .eco .eco-icons{display:flex;gap:4px;flex-shrink:0;padding-top:2px}
+  .eco .eco-icons svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .eco .src{opacity:.75;font-size:10.5px}
+  .week-bars{display:flex;align-items:flex-end;gap:6px;height:44px;padding-top:4px}
+  .wb{flex:1;display:grid;gap:3px;justify-items:center}
+  .wb i{display:block;width:100%;max-width:22px;border-radius:4px 4px 2px 2px;background:var(--track);min-height:3px}
+  .wb i.max{background:var(--fill)}
+  .wb span{font-size:9.5px;color:var(--sub)}
+  .kv{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .kv strong{font-size:14px;font-variant-numeric:tabular-nums}
+  .tier{display:inline-flex;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--card);color:var(--sub)}
+  details.more{border-top:1px solid var(--line);padding-top:10px}
+  details.more summary{font-size:12px;font-weight:700;color:var(--sub);cursor:pointer}
+  .more-body{display:grid;gap:6px;padding-top:8px}
+  .note{border-top:1px solid var(--line);padding-top:10px;font-size:11px;line-height:1.55;color:var(--sub);margin:0}
+  @media(prefers-reduced-motion:reduce){
+    .badge{transition:none}
+    .badge.gen .gen-bar i,.gen-dots span,.badge.pop{animation:none}
+    .badge.gen:not(.gen-det) .gen-bar{opacity:0}
+    .badge.gen-det .gen-bar i{transition:none}
+    .gen-dots{display:none}
+    .chip{transform:none;transition:opacity 120ms ease-out}
+    .chip.show{animation:none;opacity:1;transform:none}
+    .lg,.lg .lf-all,.lg .lf,.lg .bt,.lg .bulb,.lg .bulb-buzz,.lg .bulb-glow,.lg .fil,.ring,.spk,.wind i{animation:none!important}
+    .wind{display:none}
+    .lg .lf-all,.lg .bulb{transition:none}
+    .spk{opacity:0}
+    .ring{transition:none}
+    .badge.gen .ring{opacity:1;transform:none}
+    .lg .bt path{transition:none}
+  }
+</style>
+<div class="wrap">
+  <div class="badge-wrap idle" id="badgeWrap">
+  <button type="button" class="badge" id="badge" aria-expanded="true" aria-busy="false">
+    <span class="logo lg" aria-hidden="true"><span class="ring" aria-hidden="true"></span><span class="spk" aria-hidden="true" style="--sx:24px;--sy:-9px"></span><span class="spk" aria-hidden="true" style="--sx:26px;--sy:3px"></span><span class="spk" aria-hidden="true" style="--sx:22px;--sy:11px"></span><span class="spk" aria-hidden="true" style="--sx:18px;--sy:-13px"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="lf-all"><g class="lf"><path d="M5 19C5 10 10 4.5 20 4c.5 10-5 15.5-14 15"/><path d="M5 19c1.5-4 4-7.5 7.5-10.5"/></g><g class="bt"><path d="M13.5 6.5 10 12h3l-1.8 4.5L15 11h-3z" fill="currentColor" stroke="none"/></g></g><g class="bulb"><g class="bulb-buzz"><circle class="bulb-glow" cx="12" cy="10" r="8.5"/><path class="bulb-glass" d="M12 3.5a6.5 6.5 0 0 1 3.9 11.7c-.6.5-.9 1.1-.9 1.8h-6c0-.7-.3-1.3-.9-1.8A6.5 6.5 0 0 1 12 3.5z"/><path class="fil" d="M9.6 14.2 10.8 9.2l1.2 2.6 1.2-2.6 1.2 5"/><path d="M9.8 19.4h4.4M10.6 21.4h2.8"/><path class="rays" d="M12 .6v1.7M4.6 3.4l1.2 1.2M19.4 3.4l-1.2 1.2M2.4 10h1.7M19.9 10h1.7"/></g></g></svg></span>
+    <span class="b-texts b-text">
+      <span class="b-main">軽い質問の <span class="num">23</span> 倍</span>
+      <span class="b-sub" id="bSub">今日 約7.3 Wh・2回</span>
+    </span>
+    <span class="chev" aria-hidden="true">▴</span>
+    <span class="wind" aria-hidden="true"><i></i><i></i><i></i></span><span class="gen-bar" aria-hidden="true"><i id="genBarFill"></i></span>
+  </button>
+  <div class="chip" id="chip" hidden aria-hidden="true"></div>
+  </div>
+  <section class="panel glass" aria-label="Gemini電力メーター詳細">
+    <div class="p-head"><h2 class="p-title">電力メーター</h2><button type="button" class="close" aria-label="閉じる">×</button></div>
+    <div class="p-body">
+      <div class="sec">
+        <p class="sec-h">今日</p>
+        <div class="today-line"><b>約7</b> Wh<span class="muted">・2回</span></div>
+        <div class="rangebar"><i style="left:33%;width:54%"></i><b style="left:62%"></b></div>
+        <span class="muted">0.96〜40 Wh の幅（この端末計測分）</span>
+      </div>
+      <div class="sec">
+        <p class="sec-h">今のモード</p>
+        <div class="mode-head">
+          <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C5 10 10 4.5 20 4c.5 10-5 15.5-14 15"/><path d="M5 19c1.5-4 4-7.5 7.5-10.5"/><path d="M13.5 6.5 10 12h3l-1.8 4.5L15 11h-3z" fill="currentColor" stroke="none"/></svg></span>
+          <span>Neon 高：軽い質問の約<span class="num">23</span>倍</span>
+        </div>
+        <span class="muted">軽い質問 = Flash・思考なし・短い質問1回 ≒ 0.24 Wh</span>
+        <div class="gauge-wrap">
+          <div class="gauge"><span class="gauge-fill"></span><span class="gauge-dot" style="left:68%"></span></div>
+          <div class="gauge-ticks"><span>軽い</span><span>×10</span><span>×100</span></div>
+        </div>
+      </div>
+      <div class="sec">
+        <p class="sec-h">身近な換算（今日分）</p>
+        <span class="muted">幅が大きい推定です</span>
+        <div class="conv">
+          <div class="conv-row"><span class="k">スマホの充電</span><span class="v">およそ半分ほど<small>（少なめなら1割未満、多めなら約3回分）</small></span></div>
+          <div class="conv-row"><span class="k">電気代</span><span class="v">約0.23円（0.03〜1.2円）</span></div>
+        </div>
+        <p class="conv-note">スマホ1回分 = 15 Wh（一般的なスマホ電池の容量。充電ロスは含めない）。データセンター側の推定で、端末の電池は減りません。</p>
+      </div>
+      <div class="eco">
+        <span class="eco-icons" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3.5c3 4.2 5.5 7.6 5.5 11a5.5 5.5 0 1 1-11 0c0-3.4 2.5-6.8 5.5-11z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M5 19C5 10 10 4.5 20 4c.5 10-5 15.5-14 15"/><path d="M5 19c1.5-4 4-7.5 7.5-10.5"/></svg>
+        </span>
+        <span>冷却水 約7.9 mL ・ CO2 約0.91 g <span class="src">（0.24Whあたり水0.26mL・CO2 0.03g、Elsworth et al. 2025）</span></span>
+      </div>
+      <div class="sec">
+        <p class="sec-h">今週の自分（直近7日）</p>
+        <div class="week-bars" aria-hidden="true">
+          <div class="wb"><i style="height:8px"></i><span>土</span></div>
+          <div class="wb"><i style="height:14px"></i><span>日</span></div>
+          <div class="wb"><i style="height:10px"></i><span>月</span></div>
+          <div class="wb"><i style="height:22px"></i><span>火</span></div>
+          <div class="wb"><i style="height:16px"></i><span>水</span></div>
+          <div class="wb"><i class="max" style="height:30px"></i><span>木</span></div>
+          <div class="wb"><i style="height:12px"></i><span>金</span></div>
+        </div>
+        <div class="kv"><span class="muted">回数・消費電力</span><strong>18回（約42 Wh・推定）</strong></div>
+        <div class="kv"><span class="muted">基準との比較</span><strong>−8% 基準より少なめ</strong></div>
+        <span class="muted">いい使い方が続いています</span>
+        <div class="kv"><span class="muted">効率ティア</span><span class="tier">ティア A（スリム）</span></div>
+      </div>
+      <details class="more">
+        <summary>くわしく</summary>
+        <div class="more-body">
+          <span class="muted">推定のしくみ: モデル・思考モード・質問と回答の文字数から、1回ごとの消費電力を幅（少なめ〜多め）で見積もっています。</span>
+          <span class="muted">今日の平均倍率: 軽い質問の約15倍（1回あたり）</span>
+          <div class="kv"><span class="muted">エアコン換算（今日分）</span><strong>53秒</strong></div>
+          <div class="kv"><span class="muted">照明（LED）換算（今日分）</span><strong>55分</strong></div>
+          <span class="muted">この7日間のうち 2回はモデルが分からず、幅を広めに計算しました</span>
+        </div>
+      </details>
+      <p class="note">※推定値です。gemini.google.com（Web版）だけを数えます。文字数だけを数え、本文は保存も送信もしません。</p>
+    </div>
+  </section>
+</div>`;
+
+// 生成中アニメーションのデモ（レビュー§3）:
+// ①計算中（点1→2→3＋幅30%の帯が2.4sで流れる）→②考え中 N秒→
+// ③出力中（出力推定だけから「この質問 約◯ Wh」＋バーは対数位置）→
+// ④確定「この質問 5.4 Wh」600ms＋輪ポップ＋チップ（約2s）→合計カウントアップ
+const badge = root.getElementById('badge');
+const bSub = root.getElementById('bSub');
+const chip = root.getElementById('chip');
+const badgeWrap = root.getElementById('badgeWrap');
+const barFill = root.getElementById('genBarFill');
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sig2 = mWh => Number((mWh / 1000).toPrecision(2)).toLocaleString('ja-JP');
+const barScale = (v, lo, hi) => Math.max(0, Math.min(1, Math.log(v / lo) / Math.log(hi / lo)));
+let demoTimers = [];
+  /* 風アニメーション v4（JS駆動・連続関数）: キーフレーム刻みをやめ、位置・回転・
+     不透明度をすべて連続関数で計算する。飛び出しは冪関数の加速、間はエルミート補間
+     （両端の速度を一致させる）、戻りは減衰バネ（ω=3.2, ζ=0.8、行き過ぎ約-3.2px）＋
+     正弦波の上下揺れ。区間の継ぎ目で速度が跳ばない。全体4.75秒。 */
+  const GUST_DUR = 4.75; // 秒: 飛び出し1.25 + 間0.6 + 戻り2.9
+  const gustSmooth = u => { u = Math.min(1, Math.max(0, u)); return u * u * u * (u * (u * 6 - 15) + 10); };
+  const gustHermite = (u, p0, m0, p1, m1, T) => {
+    const u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * T * m0
+      + (-2 * u3 + 3 * u2) * p1 + (u3 - u2) * T * m1;
+  };
+  const gustFrame = t => {
+    const wind = [0, 0.12, 0.24].map(d => {
+      const streak = (start, dur) => {
+        const p = (t - start) / dur;
+        if (p <= 0 || p >= 1) return null;
+        const s = Math.sin(Math.PI * p);
+        return { x: 14 - 322 * gustSmooth(p), o: 0.5 * Math.pow(s, 1.5), sx: 0.35 + 0.65 * Math.sqrt(s) };
+      };
+      return streak(d, 1.5) || streak(1.85 + d, 1.9) || { x: 14, o: 0, sx: 0.35 };
+    });
+    if (t < 1.25) { // 風で左へ: 速度が連続的に増える加速＋回転の加速
+      const u = t / 1.25;
+      return {
+        x: 3.5 * Math.pow(Math.sin(Math.PI * Math.min(u / 0.4, 1)), 2) * (1 - u) * (1 - u) - 126 * Math.pow(u, 2.7),
+        y: -22 * Math.pow(u, 2.2) + 6 * Math.sin(3 * Math.PI * u) * u * u * (1 - u) * (1 - u),
+        rot: -135 * Math.pow(u, 1.8),
+        o: Math.max(0, 1 - gustSmooth((u - 0.5) / 0.5)), wind
+      };
+    }
+    if (t < 1.85) { // 間: 枠外（不透明度0）で右側へ回り込む。両端の速度を一致させる
+      const u = (t - 1.25) / 0.6;
+      return {
+        x: gustHermite(u, -126, -272, 212, 0, 0.6),
+        y: gustHermite(u, -22, -39, -14, 0, 0.6),
+        rot: gustHermite(u, -135, -194, 38, 0, 0.6),
+        o: 0, wind
+      };
+    }
+    const s = t - 1.85; // 右から戻る: 減衰バネ＋正弦波の揺れ、末尾0.5秒で定位置へ収束
+    if (s >= 2.9) return { x: 0, y: 0, rot: 0, o: 1, wind };
+    const w = 3.2, z = 0.8, wd = w * Math.sqrt(1 - z * z);
+    const tail = 1 - gustSmooth((s - 2.4) / 0.5);
+    return {
+      x: Math.exp(-z * w * s) * (212 * Math.cos(wd * s) + (z * w * 212 / wd) * Math.sin(wd * s)) * tail,
+      y: -14 * Math.exp(-0.85 * s) * (Math.cos(3.4 * s) + 0.25 * Math.sin(3.4 * s)) * tail,
+      rot: 38 * Math.exp(-1.5 * s) * (Math.cos(2.4 * s) + 0.625 * Math.sin(2.4 * s)) * tail,
+      o: Math.min(1, gustSmooth(s / 0.6)), wind
+    };
+  };
+const lgEl = root.querySelector('.badge .lg');
+const windEls = [...root.querySelectorAll('.wind i')];
+let gustRaf = 0;
+const stopGust = () => {
+  if (gustRaf) cancelAnimationFrame(gustRaf);
+  gustRaf = 0;
+  badgeWrap.classList.remove('gust');
+  lgEl.style.transform = ''; lgEl.style.opacity = '';
+  windEls.forEach(el => { el.style.transform = ''; el.style.opacity = ''; });
+};
+document.getElementById('gustBtn').addEventListener('click', () => {
+  if (reduced() || badge.classList.contains('gen')) return;
+  stopGust();
+  badgeWrap.classList.add('gust');
+  const t0 = performance.now();
+  const step = now => {
+    const t = (now - t0) / 1000;
+    if (t >= GUST_DUR || document.hidden) { stopGust(); return; }
+    const fr = gustFrame(t);
+    lgEl.style.transform = `translate(${fr.x.toFixed(2)}px,${fr.y.toFixed(2)}px) rotate(${fr.rot.toFixed(2)}deg)`;
+    lgEl.style.opacity = fr.o.toFixed(3);
+    windEls.forEach((el, i) => {
+      const w = fr.wind[i];
+      el.style.transform = `translateX(${w.x.toFixed(1)}px) scaleX(${w.sx.toFixed(3)})`;
+      el.style.opacity = w.o.toFixed(3);
+    });
+    gustRaf = requestAnimationFrame(step);
+  };
+  gustRaf = requestAnimationFrame(step);
+});
+const later = (fn, ms) => demoTimers.push(setTimeout(fn, ms));
+document.getElementById('demoBtn').addEventListener('click', () => {
+  demoTimers.forEach(clearTimeout); demoTimers = [];
+  const lo = 700, hi = 20000, finalW = 5400, prevToday = 7300, newToday = prevToday + finalW;
+  badge.classList.remove('gen-det', 'gen-slow', 'gen-finish', 'gen-fade', 'pop', 'gen-warm');
+  stopGust();
+  badgeWrap.classList.remove('idle');
+  badge.classList.add('gen');
+  badgeWrap.classList.add('gen');
+  badge.setAttribute('aria-busy', 'true');
+  chip.hidden = true; chip.classList.remove('show');
+  barFill.style.transform = '';
+  if (reduced()) {
+    let sec = 0;
+    bSub.textContent = '計算中（0秒）';
+    const iv = setInterval(() => { bSub.textContent = `計算中（${++sec}秒）`; }, 1000);
+    demoTimers.push(iv);
+    later(() => { clearInterval(iv); finish(); }, 2400);
+    return;
+  }
+  bSub.innerHTML = '計算中<span class="gen-dots" aria-hidden="true"><span>・</span><span>・</span><span>・</span></span>';
+  later(() => { bSub.textContent = '考え中 4秒'; badge.classList.add('gen-warm'); }, 1400);
+  // 出力中: center（出力文字数からの推定の代役）が伸び、shown が0.35ずつ追従。4Hz更新
+  let shown = 0, center = 0;
+  later(() => {
+    const tick = () => {
+      center = Math.min(finalW, center + 900);
+      if (center / lo >= 3) {
+        shown = Math.max(shown || lo, (shown || lo) + (center - (shown || lo)) * 0.35);
+        badge.classList.add('gen-det');
+        badge.classList.remove('gen-warm');
+        barFill.style.transform = `scaleX(${barScale(shown, lo, hi)})`;
+        bSub.innerHTML = 'この質問 約<span class="gen-num" aria-hidden="true">' + sig2(shown) + '</span> Wh';
+      }
+      if (center < finalW || Math.abs(shown - finalW) > 60) later(tick, 250);
+      else later(finish, 250);
+    };
+    tick();
+  }, 2400);
+  function finish() {
+    badge.classList.remove('gen-warm');
+    badge.setAttribute('aria-busy', 'false');
+    bSub.textContent = 'この質問 ' + sig2(finalW) + ' Wh';
+    if (!reduced()) {
+      badge.classList.add('gen-finish', 'gen-det');
+      barFill.style.transform = `scaleX(${barScale(finalW, lo, hi)})`;
+      later(() => badge.classList.add('gen-fade'), 200);
+      badge.classList.remove('pop'); badgeWrap.classList.remove('done'); void badge.offsetWidth; badge.classList.add('pop'); badgeWrap.classList.add('done');
+      later(() => { badge.classList.remove('pop'); badgeWrap.classList.remove('done'); }, 380);
+    }
+    chip.textContent = '+' + sig2(finalW) + ' Wh';
+    chip.hidden = false;
+    chip.classList.remove('show'); void chip.offsetWidth;
+    requestAnimationFrame(() => chip.classList.add('show'));
+    later(() => { chip.hidden = true; chip.classList.remove('show'); }, 2000);
+    // 確定表示600msのあと合計へ（チップ静止300ms後より遅い）
+    later(() => {
+      badge.classList.remove('gen', 'gen-det', 'gen-finish', 'gen-fade', 'gen-warm');
+      badgeWrap.classList.remove('gen');
+      requestAnimationFrame(() => badgeWrap.classList.add('idle'));
+      if (reduced()) { bSub.textContent = '今日 約' + sig2(newToday) + ' Wh・3回'; return; }
+      const c0 = performance.now();
+      const step = t => {
+        const pr = Math.min(1, (t - c0) / 400);
+        const v = prevToday + (newToday - prevToday) * (1 - Math.pow(1 - pr, 4));
+        bSub.textContent = '今日 約' + sig2(v) + ' Wh・3回';
+        if (pr < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, 600);
+  }
+});
+</script>
+</body>
+</html>

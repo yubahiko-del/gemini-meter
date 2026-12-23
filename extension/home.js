@@ -11,3 +11,24 @@ var homeOf = (wh, rate) => {
     phone: c < 1 ? n(c * 100) + '%' : n(c) + '回分'
   };
 };
+// スマホ充電換算（ratio = Wh / 15Wh）を言葉で丸める。境界: 0.1 / 0.35 / 0.65 / 1.3
+var phoneWords = ratio => {
+  const r = Number(ratio) || 0;
+  if (r < 0.1) return '1割未満';
+  if (r < 0.35) return '4分の1ほど';
+  if (r < 0.65) return '半分ほど';
+  if (r < 1.3) return '1回分ほど';
+  return '約' + Math.round(r) + '回分';
+};
+// 推定の幅 lo〜hi（Wh）でスマホ換算する。wide は幅が10倍以上か
+var homeRange = (lo, hi) => {
+  const loW = phoneWords((Number(lo) || 0) / HOME.phone);
+  const hiW = phoneWords((Number(hi) || 0) / HOME.phone);
+  return {
+    wide: lo > 0 && hi / lo >= 10,
+    phoneLo: loW,
+    phoneHi: hiW,
+    phone: loW === hiW ? loW : '少なめなら' + loW + '、多めなら' + hiW
+  };
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = { HOME, homeOf, phoneWords, homeRange };

@@ -1,0 +1,60 @@
+# 未署名 IPA のビルド（SideStore で署名して入れる前提）
+#
+# 手動実行のみ（workflow_dispatch）。署名なしでビルドし、
+# Payload/GeminiMeter.app を zip した IPA を artifact に上げる。
+name: iOS build (unsigned IPA)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Bundle userscript
+        # userscript 本体を正本とし、ビルド時にコピーして同梱する
+        # （リポジトリ内に複製を持たず、ドリフトを防ぐ）
+        run: cp userscript/gemini-meter.user.js ios/GeminiMeter/Resources/gemini-meter.user.js
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project GeminiMeter.xcodeproj \
+            -scheme GeminiMeter \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          APP="build/Build/Products/Release-iphoneos/GeminiMeter.app"
+          test -d "$APP"
+          # 同梱物の確認（バッジ JS が入っていなければ失敗させる）
+          test -f "$APP/gemini-meter.user.js"
+          test -f "$APP/gm-shim.js"
+          rm -rf Payload GeminiMeter-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry GeminiMeter-unsigned.ipa Payload
+          ls -lh GeminiMeter-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeminiMeter-unsigned-ipa
+          path: ios/GeminiMeter-unsigned.ipa
+          if-no-files-found: error

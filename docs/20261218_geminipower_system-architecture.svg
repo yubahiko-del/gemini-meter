@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" font-family='"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","IPAPGothic",sans-serif' xmlns:c2pa="http://c2pa.org/manifest">
+<title>Gemini電力メーター システム構成図</title>
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#FFFFFF"/>
+<text x="60.0" y="68.0" font-size="38" font-weight="bold" fill="#111827" text-anchor="start">Gemini電力メーター　システム構成図</text>
+<text x="60.0" y="108.0" font-size="21" font-weight="normal" fill="#374151" text-anchor="start">送信を検知 → 推定Whを計算 → GASサーバーで集計 → PC・スマホの両方に反映（同じアカウントで合算）</text>
+<text x="1860.0" y="68.0" font-size="20" font-weight="bold" fill="#2B59C3" text-anchor="end">SD PBL「AIの省エネ化」</text>
+<polyline points="60.0,132.0 1860.0,132.0" fill="none" stroke="#E5E7EB" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="50" y="160" width="560" height="330" rx="16" fill="#EEF4FF" stroke="#9DB8F2" stroke-width="2"/>
+<rect x="52" y="176" width="7" height="298" rx="3.5" fill="#2B59C3"/>
+<text x="78.0" y="204.0" font-size="26" font-weight="bold" fill="#111827" text-anchor="start">PC</text>
+<text x="127.0" y="204.0" font-size="18" font-weight="normal" fill="#374151" text-anchor="start">Chrome拡張機能</text>
+<g id="icon-chrome">
+<rect x="120.66666666666669" y="236.0" width="72" height="72" rx="15.84" fill="#FFFFFF" stroke="#2B59C3" stroke-width="2"/>
+<rect x="125.66666666666669" y="241.0" width="62" height="62" rx="12.959999999999999" fill="#E3ECFF"/>
+<rect x="133.6266666666667" y="254.72" width="46.08" height="34.56" rx="4" fill="#FFFFFF" stroke="#2B59C3" stroke-width="2.2"/>
+<polyline points="133.6,264.4 179.7,264.4" fill="none" stroke="#2B59C3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="140.6266666666667" cy="259.5584" r="2.2" fill="#2B59C3"/>
+<circle cx="147.6266666666667" cy="259.5584" r="2.2" fill="#2B59C3"/>
+<circle cx="154.6266666666667" cy="259.5584" r="2.2" fill="#2B59C3"/>
+</g>
+<text x="156.7" y="330.0" font-size="17" font-weight="bold" fill="#374151" text-anchor="middle">Chrome</text>
+<text x="243.3" y="280.0" font-size="24" font-weight="bold" fill="#9DB8F2" text-anchor="middle">＋</text>
+<g id="icon-extension">
+<rect x="294.0" y="236.0" width="72" height="72" rx="15.84" fill="#FFFFFF" stroke="#2B59C3" stroke-width="2"/>
+<rect x="299.0" y="241.0" width="62" height="62" rx="12.959999999999999" fill="#E3ECFF"/>
+<rect x="313.152" y="259.04" width="28.512" height="28.512" rx="3" fill="#2B59C3"/>
+<circle cx="327.408" cy="258.392" r="7.128" fill="#2B59C3"/>
+<circle cx="342.312" cy="273.296" r="7.128" fill="#2B59C3"/>
+</g>
+<text x="330.0" y="330.0" font-size="17" font-weight="bold" fill="#374151" text-anchor="middle">拡張機能</text>
+<text x="416.7" y="280.0" font-size="24" font-weight="bold" fill="#9DB8F2" text-anchor="middle">＋</text>
+<g id="icon-gemini">
+<rect x="467.33333333333337" y="236.0" width="72" height="72" rx="15.84" fill="#FFFFFF" stroke="#1A73E8" stroke-width="2"/>
+<rect x="472.33333333333337" y="241.0" width="62" height="62" rx="12.959999999999999" fill="#E3ECFF"/>
+<rect x="481.73333333333335" y="254.0" width="43.199999999999996" height="30.24" rx="8" fill="#1A73E8"/>
+<polygon points="492.5,283.2 501.2,283.2 490.4,292.9" fill="#1A73E8"/>
+<text x="503.3" y="276.7" font-size="18.72" font-weight="bold" fill="#FFFFFF" text-anchor="middle">G</text>
+</g>
+<text x="503.3" y="330.0" font-size="17" font-weight="bold" fill="#374151" text-anchor="middle">Gemini（Web）</text>
+<circle cx="94" cy="367" r="14" fill="#D97706"/>
+<text x="94.0" y="372.9" font-size="16.099999999999998" font-weight="bold" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="118.0" y="374.0" font-size="19" font-weight="normal" fill="#111827" text-anchor="start">送信を検知（質問を送った瞬間）</text>
+<circle cx="94" cy="407" r="14" fill="#D97706"/>
+<text x="94.0" y="412.9" font-size="16.099999999999998" font-weight="bold" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="118.0" y="414.0" font-size="19" font-weight="normal" fill="#111827" text-anchor="start">プロンプトごとに推定Whを計算</text>
+<text x="78.0" y="472.0" font-size="15" font-weight="normal" fill="#6B7280" text-anchor="start">gemini.google.com の画面上で動く。推定は端末内で計算</text>
+<rect x="50" y="530" width="560" height="330" rx="16" fill="#F4F1FF" stroke="#BBAAF0" stroke-width="2"/>
+<rect x="52" y="546" width="7" height="298" rx="3.5" fill="#5B3FC4"/>
+<text x="78.0" y="574.0" font-size="26" font-weight="bold" fill="#111827" text-anchor="start">スマホ</text>
+<text x="162.7" y="574.0" font-size="18" font-weight="normal" fill="#374151" text-anchor="start">iPhone Safari＋Userscripts</text>
+<g id="icon-safari">
+<rect x="120.66666666666669" y="606.0" width="72" height="72" rx="15.84" fill="#FFFFFF" stroke="#5B3FC4" stroke-width="2"/>
+<rect x="125.66666666666669" y="611.0" width="62" height="62" rx="12.959999999999999" fill="#EDE8FF"/>
+<rect x="133.6266666666667" y="624.72" width="46.08" height="34.56" rx="4" fill="#FFFFFF" stroke="#5B3FC4" stroke-width="2.2"/>
+<polyline points="133.6,634.4 179.7,634.4" fill="none" stroke="#5B3FC4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="140.6266666666667" cy="629.5584" r="2.2" fill="#5B3FC4"/>
+<circle cx="147.6266666666667" cy="629.5584" r="2.2" fill="#5B3FC4"/>
+<circle cx="154.6266666666667" cy="629.5584" r="2.2" fill="#5B3FC4"/>
+</g>
+<text x="156.7" y="700.0" font-size="17" font-weight="bold" fill="#374151" text-anchor="middle">Safari</text>
+<text x="243.3" y="650.0" font-size="24" font-weight="bold" fill="#BBAAF0" text-anchor="middle">＋</text>
+<g id="icon-userscripts">
+<rect x="294.0" y="606.0" width="72" height="72" rx="15.84" fill="#FFFFFF" stroke="#5B3FC4" stroke-width="2"/>
+<rect x="299.0" y="611.0" width="62" height="62" rx="12.959999999999999" fill="#EDE8FF"/>
+<polyline points="324.0,629.9 311.9,642.0 324.0,654.1" fill="none" stroke="#5B3FC4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="336.0,629.9 348.1,642.0 336.0,654.1" fill="none" stroke="#5B3FC4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="333.5,627.9 326.5,656.1" fill="none" stroke="#5B3FC4" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<text x="330.0" y="700.0" font-size="17" font-weight="bold" fill="#374151" text-anchor="middle">Userscripts</text>
+<text x="416.7" y="650.0" font-size="24" font-weight="bold" fill="#BBAAF0" text-anchor="middle">＋</text>
+<g id="icon-gemini-sp">
+<rect x="467.33333333333337" y="606.0" width="72" height="72" rx="15.84" fill="#FFFFFF" stroke="#1A73E8" stroke-width="2"/>
+<rect x="472.33333333333337" y="611.0" width="62" height="62" rx="12.959999999999999" fill="#EDE8FF"/>
+<rect x="481.73333333333335" y="624.0" width="43.199999999999996" height="30.24" rx="8" fill="#1A73E8"/>
+<polygon points="492.5,653.2 501.2,653.2 490.4,662.9" fill="#1A73E8"/>
+<text x="503.3" y="646.7" font-size="18.72" font-weight="bold" fill="#FFFFFF" text-anchor="middle">G</text>
+</g>
+<text x="503.3" y="700.0" font-size="17" font-weight="bold" fill="#374151" text-anchor="middle">Gemini（Web）</text>
+<circle cx="94" cy="737" r="14" fill="#D97706"/>
+<text x="94.0" y="742.9" font-size="16.099999999999998" font-weight="bold" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="118.0" y="744.0" font-size="19" font-weight="normal" fill="#111827" text-anchor="start">送信を検知（質問を送った瞬間）</text>
+<circle cx="94" cy="777" r="14" fill="#D97706"/>
+<text x="94.0" y="782.9" font-size="16.099999999999998" font-weight="bold" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="118.0" y="784.0" font-size="19" font-weight="normal" fill="#111827" text-anchor="start">プロンプトごとに推定Whを計算</text>
+<text x="78.0" y="842.0" font-size="15" font-weight="normal" fill="#6B7280" text-anchor="start">Userscriptsで同じスクリプトを注入し、PCと同じ処理</text>
+<rect x="790" y="200" width="340" height="620" rx="16" fill="#ECF8F1" stroke="#86C9A2" stroke-width="2"/>
+<rect x="806" y="202" width="308" height="7" rx="3.5" fill="#1E7A4A"/>
+<g id="icon-gas">
+<rect x="918.0" y="236.0" width="84" height="84" rx="18.48" fill="#FFFFFF" stroke="#1E7A4A" stroke-width="2"/>
+<rect x="923.0" y="241.0" width="74" height="74" rx="15.12" fill="#D6F0E1"/>
+<rect x="936.48" y="257.21" width="47.040000000000006" height="12.6" rx="3" fill="#FFFFFF" stroke="#1E7A4A" stroke-width="2"/>
+<circle cx="975.52" cy="263.51" r="2.4" fill="#1E7A4A"/>
+<polyline points="943.5,263.5 958.5,263.5" fill="none" stroke="#1E7A4A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="936.48" y="271.7" width="47.040000000000006" height="12.6" rx="3" fill="#FFFFFF" stroke="#1E7A4A" stroke-width="2"/>
+<circle cx="975.52" cy="278.0" r="2.4" fill="#1E7A4A"/>
+<polyline points="943.5,278.0 958.5,278.0" fill="none" stroke="#1E7A4A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="936.48" y="286.19" width="47.040000000000006" height="12.6" rx="3" fill="#FFFFFF" stroke="#1E7A4A" stroke-width="2"/>
+<circle cx="975.52" cy="292.49" r="2.4" fill="#1E7A4A"/>
+<polyline points="943.5,292.5 958.5,292.5" fill="none" stroke="#1E7A4A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<text x="960.0" y="358.0" font-size="28" font-weight="bold" fill="#111827" text-anchor="middle">GASサーバー</text>
+<text x="960.0" y="386.0" font-size="17" font-weight="normal" fill="#374151" text-anchor="middle">Google Apps Script</text>
+<circle cx="826" cy="431" r="14" fill="#1E7A4A"/>
+<text x="826.0" y="436.9" font-size="16.099999999999998" font-weight="bold" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="850.0" y="438.0" font-size="20" font-weight="bold" fill="#111827" text-anchor="start">同じアカウントで合算</text>
+<text x="850.0" y="464.0" font-size="16" font-weight="normal" fill="#374151" text-anchor="start">PC分とスマホ分を1人分に</text>
+<circle cx="826" cy="505" r="6" fill="#1E7A4A"/>
+<text x="850.0" y="512.0" font-size="20" font-weight="bold" fill="#111827" text-anchor="start">日別の推定Whを保存</text>
+<text x="850.0" y="538.0" font-size="16" font-weight="normal" fill="#374151" text-anchor="start">回数・推定Whの日合計</text>
+<circle cx="826" cy="579" r="6" fill="#1E7A4A"/>
+<text x="850.0" y="586.0" font-size="20" font-weight="bold" fill="#111827" text-anchor="start">省エネ改善率を計算</text>
+<text x="850.0" y="612.0" font-size="16" font-weight="normal" fill="#374151" text-anchor="start">自分の基準期間と比べた削減率</text>
+<rect x="808" y="670" width="304" height="132" rx="12" fill="#FFFFFF" stroke="#1E7A4A" stroke-width="2"/>
+<g id="privacy">
+<polygon points="850.0,697.0 869.3,705.3 867.5,725.5 850.0,743.0 832.5,725.5 830.7,705.3" fill="#1E7A4A"/>
+<polyline points="841.7,720.0 848.6,726.9 859.2,713.1" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<text x="884.0" y="714.0" font-size="20" font-weight="bold" fill="#14532D" text-anchor="start">本文は保存・送信しない</text>
+<text x="884.0" y="742.0" font-size="17" font-weight="normal" fill="#111827" text-anchor="start">送るのは文字数と推定Whだけ</text>
+<text x="826.0" y="782.0" font-size="15" font-weight="normal" fill="#6B7280" text-anchor="start">質問・回答の文章はサーバーに届かない</text>
+<rect x="1310" y="160" width="560" height="700" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="1312" y="176" width="7" height="668" rx="3.5" fill="#334155"/>
+<circle cx="1354" cy="197" r="16" fill="#0F766E"/>
+<text x="1354.0" y="203.7" font-size="18.4" font-weight="bold" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="1380.0" y="204.0" font-size="26" font-weight="bold" fill="#111827" text-anchor="start">PC・スマホの両方に反映</text>
+<rect x="1340" y="230" width="500" height="360" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+<rect x="1340" y="230" width="500" height="34" rx="10" fill="#E2E8F0"/>
+<rect x="1340" y="254" width="500" height="10" rx="0" fill="#E2E8F0"/>
+<circle cx="1360" cy="247" r="5" fill="#F87171"/>
+<circle cx="1378" cy="247" r="5" fill="#FBBF24"/>
+<circle cx="1396" cy="247" r="5" fill="#34D399"/>
+<rect x="1420" y="237" width="230" height="20" rx="10" fill="#FFFFFF"/>
+<text x="1432.0" y="252.0" font-size="14" font-weight="normal" fill="#6B7280" text-anchor="start">gemini.google.com</text>
+<rect x="1682.8625" y="276" width="143.1375" height="30.6" rx="15.3" fill="#FACC15" stroke="#CA8A04" stroke-width="1.2"/>
+<polygon points="1702.5,281.9 1694.1,292.8 1700.6,292.8 1697.8,300.6 1708.1,288.7 1701.6,288.7" fill="#1F2937"/>
+<text x="1814.1" y="298.1" font-size="17" font-weight="bold" fill="#1F2937" text-anchor="end">4.3Wh・18回</text>
+<text x="1826.0" y="324.0" font-size="14" font-weight="normal" fill="#6B7280" text-anchor="end">↑ 右上のバッジ（今日の推定Wh・回数）</text>
+<rect x="1358" y="340" width="464" height="236" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+<circle cx="1382" cy="368" r="14" fill="#0F766E"/>
+<text x="1382.0" y="373.9" font-size="16.099999999999998" font-weight="bold" fill="#FFFFFF" text-anchor="middle">6</text>
+<text x="1404.0" y="375.0" font-size="20" font-weight="bold" fill="#111827" text-anchor="start">省エネ改善率ランキング</text>
+<text x="1808.0" y="375.0" font-size="14" font-weight="normal" fill="#6B7280" text-anchor="end">表示例</text>
+<text x="1382.0" y="420.0" font-size="18" font-weight="bold" fill="#111827" text-anchor="start">1位</text>
+<text x="1434.0" y="420.0" font-size="18" font-weight="normal" fill="#111827" text-anchor="start">Aさん</text>
+<rect x="1528" y="404" width="210" height="18" rx="9" fill="#E5E7EB"/>
+<rect x="1528" y="404" width="210.0" height="18" rx="9" fill="#0F766E"/>
+<text x="1806.0" y="420.0" font-size="18" font-weight="bold" fill="#0F766E" text-anchor="end">−22%</text>
+<rect x="1368" y="442" width="444" height="40" rx="8" fill="#FEF9C3"/>
+<text x="1382.0" y="468.0" font-size="18" font-weight="bold" fill="#111827" text-anchor="start">2位</text>
+<text x="1434.0" y="468.0" font-size="18" font-weight="bold" fill="#111827" text-anchor="start">あなた</text>
+<rect x="1528" y="452" width="210" height="18" rx="9" fill="#E5E7EB"/>
+<rect x="1528" y="452" width="171.8181818181818" height="18" rx="9" fill="#0F766E"/>
+<text x="1806.0" y="468.0" font-size="18" font-weight="bold" fill="#0F766E" text-anchor="end">−18%</text>
+<text x="1382.0" y="516.0" font-size="18" font-weight="bold" fill="#111827" text-anchor="start">3位</text>
+<text x="1434.0" y="516.0" font-size="18" font-weight="normal" fill="#111827" text-anchor="start">Bさん</text>
+<rect x="1528" y="500" width="210" height="18" rx="9" fill="#E5E7EB"/>
+<rect x="1528" y="500" width="85.9090909090909" height="18" rx="9" fill="#0F766E"/>
+<text x="1806.0" y="516.0" font-size="18" font-weight="bold" fill="#0F766E" text-anchor="end">−9%</text>
+<text x="1374.0" y="562.0" font-size="13.5" font-weight="normal" fill="#6B7280" text-anchor="start">自分の基準期間からの削減率で並べる（使用量の多い順ではない）</text>
+<rect x="1350" y="620" width="130" height="220" rx="20" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2.4"/>
+<rect x="1395" y="628" width="40" height="8" rx="4" fill="#94A3B8"/>
+<rect x="1360" y="646" width="110" height="6" rx="3" fill="#E2E8F0"/>
+<rect x="1374" y="660" width="98" height="22" rx="11" fill="#FACC15" stroke="#CA8A04" stroke-width="1.2"/>
+<polygon points="1387.7,664.0 1381.4,672.1 1386.3,672.1 1384.2,678.0 1391.9,669.0 1387.0,669.0" fill="#1F2937"/>
+<text x="1466.0" y="676.0" font-size="13" font-weight="bold" fill="#1F2937" text-anchor="end">4.3Wh</text>
+<rect x="1364" y="700" width="102" height="10" rx="5" fill="#E5E7EB"/>
+<rect x="1364" y="724" width="72" height="10" rx="5" fill="#E5E7EB"/>
+<rect x="1364" y="748" width="102" height="10" rx="5" fill="#E5E7EB"/>
+<rect x="1364" y="772" width="72" height="10" rx="5" fill="#E5E7EB"/>
+<rect x="1364" y="796" width="102" height="10" rx="5" fill="#E5E7EB"/>
+<text x="1510.0" y="676.0" font-size="20" font-weight="bold" fill="#111827" text-anchor="start">iPhoneにも同じバッジを表示</text>
+<text x="1510.0" y="710.0" font-size="17" font-weight="normal" fill="#374151" text-anchor="start">同じアカウントなので、PCとスマホの</text>
+<text x="1510.0" y="736.0" font-size="17" font-weight="normal" fill="#374151" text-anchor="start">利用が合算された数値になる</text>
+<text x="1510.0" y="780.0" font-size="17" font-weight="normal" fill="#374151" text-anchor="start">PCのバッジ・ランキングにも</text>
+<text x="1510.0" y="806.0" font-size="17" font-weight="normal" fill="#374151" text-anchor="start">スマホでの利用が反映される</text>
+<polyline points="616.0,300.0 770.0,300.0" fill="none" stroke="#D97706" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="784.0,300.0 768.0,308.8 768.0,291.2" fill="#D97706"/>
+<circle cx="650" cy="274" r="13" fill="#D97706"/>
+<text x="650.0" y="279.5" font-size="14.95" font-weight="bold" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="670.0" y="280.0" font-size="18" font-weight="bold" fill="#D97706" text-anchor="start">送信</text>
+<text x="700.0" y="330.0" font-size="15" font-weight="normal" fill="#374151" text-anchor="middle">文字数・推定Whのみ</text>
+<polyline points="616.0,680.0 770.0,680.0" fill="none" stroke="#D97706" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="784.0,680.0 768.0,688.8 768.0,671.2" fill="#D97706"/>
+<circle cx="650" cy="654" r="13" fill="#D97706"/>
+<text x="650.0" y="659.5" font-size="14.95" font-weight="bold" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="670.0" y="660.0" font-size="18" font-weight="bold" fill="#D97706" text-anchor="start">送信</text>
+<text x="700.0" y="710.0" font-size="15" font-weight="normal" fill="#374151" text-anchor="middle">文字数・推定Whのみ</text>
+<polyline points="1136.0,380.0 1290.0,380.0" fill="none" stroke="#0F766E" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1304.0,380.0 1288.0,388.8 1288.0,371.2" fill="#0F766E"/>
+<text x="1220.0" y="366.0" font-size="18" font-weight="bold" fill="#0F766E" text-anchor="middle">集計結果</text>
+<text x="1220.0" y="408.0" font-size="16" font-weight="normal" fill="#374151" text-anchor="middle">PCへ</text>
+<polyline points="1136.0,720.0 1290.0,720.0" fill="none" stroke="#0F766E" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1304.0,720.0 1288.0,728.8 1288.0,711.2" fill="#0F766E"/>
+<text x="1220.0" y="706.0" font-size="18" font-weight="bold" fill="#0F766E" text-anchor="middle">集計結果</text>
+<text x="1220.0" y="748.0" font-size="16" font-weight="normal" fill="#374151" text-anchor="middle">スマホへ</text>
+<rect x="50" y="902" width="1080" height="92" rx="14" fill="#F9FAFB" stroke="#6B7280" stroke-width="2" stroke-dasharray="9 7"/>
+<g id="icon-future-app">
+<rect x="74" y="918" width="60" height="60" rx="14" fill="#FFFFFF" stroke="#6B7280" stroke-width="2" stroke-dasharray="6 5"/>
+<rect x="92" y="928" width="24" height="40" rx="5" fill="#FFFFFF" stroke="#6B7280" stroke-width="2"/>
+</g>
+<text x="154.0" y="942.0" font-size="18" font-weight="bold" fill="#6B7280" text-anchor="start">将来像（構想）</text>
+<text x="279.8" y="942.0" font-size="20" font-weight="bold" fill="#111827" text-anchor="start">専用アプリ（WebViewラッパー）でGeminiを全画面表示</text>
+<text x="154.0" y="974.0" font-size="17" font-weight="normal" fill="#374151" text-anchor="start">配布には Apple Developer Program への登録が必要 → 資金の訴求材料にする</text>
+<polyline points="330.0,898.0 330.0,876.0" fill="none" stroke="#6B7280" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6"/>
+<polygon points="330.0,866.0 336.6,878.0 323.4,878.0" fill="#6B7280"/>
+<text x="342.0" y="888.0" font-size="14" font-weight="normal" fill="#6B7280" text-anchor="start">スマホ部分を置き換え</text>
+<rect x="1160" y="902" width="710" height="92" rx="14" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.5"/>
+<text x="1184.0" y="942.0" font-size="18" font-weight="bold" fill="#6B7280" text-anchor="start">採用しない案</text>
+<text x="1184.0" y="974.0" font-size="17" font-weight="normal" fill="#374151" text-anchor="start">APIキーを使って自作チャットを作る方式（却下）</text>
+<polyline points="60.0,1034.0 102.0,1034.0" fill="none" stroke="#D97706" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="112.0,1034.0 100.0,1040.6 100.0,1027.4" fill="#D97706"/>
+<text x="124.0" y="1040.0" font-size="16" font-weight="normal" fill="#374151" text-anchor="start">端末 → サーバー（推定値の送信）</text>
+<polyline points="398.9,1034.0 440.9,1034.0" fill="none" stroke="#0F766E" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="450.9,1034.0 438.9,1040.6 438.9,1027.4" fill="#0F766E"/>
+<text x="462.9" y="1040.0" font-size="16" font-weight="normal" fill="#374151" text-anchor="start">サーバー → 端末（集計結果の反映）</text>
+<polyline points="753.8,1034.0 795.8,1034.0" fill="none" stroke="#6B7280" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6"/>
+<polygon points="805.8,1034.0 793.8,1040.6 793.8,1027.4" fill="#6B7280"/>
+<text x="817.8" y="1040.0" font-size="16" font-weight="normal" fill="#374151" text-anchor="start">将来像（構想）</text>
+<text x="1860.0" y="1040.0" font-size="15" font-weight="normal" fill="#6B7280" text-anchor="end">※アイコンは自作の簡易図形（公式ロゴではない）。推定Whは目安の値で実測ではない</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo2MDQ5ZWZhYS00OGRhLTQ0YzktYTE1Ni00NGI2OTZmYjU5NTQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaMmwMHu00uxFl/MXz5moVnoAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpkNWFjY2VkOS0zNzg1LTRmNTAtOGRmYS01MjVmMjQ2OTc1N2VscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoNQNEHEOXg+5vVZIAD3+AgQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggxHE/rsHu0AeK4bTYAT7U9H9UlvB2JA6n3ZCH2igXBMSkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaNyJ+pdIz0f2z70kHT2XkIwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIBx12cpxdNtVV0iPLgq7x+9oX9rgDREHAOBpP2sKgZXlZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GVduZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjYwNDllZmFhLTQ4ZGEtNDRjOS1hMTU2LTQ0YjY5NmZiNTk1NC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjZmN2NhYjQ5LWRlY2QtNDgyYy05NWRjLTUyYTg5YmQ2MTgyOHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDEcT+uwe7QB4rhtNgBPtT0f1SW8HYkDqfdkIfaKBcExKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggZTi5dm1f0MZ4bT0y4j5wvpzY85zVS7+o1UacWldu9yeiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggpQR5GJi+hMbGKJSl4hNKm6VGb3uwMH3isqFRUsoFFB90Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQGvzzMQWT1YAw0iTtRwYPrIos2m793heM4RapsW3Vm490e35RuKzP/8Sq8x8MkyXf1ZVSbFjjMTZGcEzPKWtwus=</c2pa:manifest></metadata></svg>

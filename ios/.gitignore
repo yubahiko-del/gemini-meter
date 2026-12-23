@@ -1,0 +1,7 @@
+# ビルド時に userscript/ からコピーする生成物（正本は userscript/gemini-meter.user.js）
+GeminiMeter/Resources/gemini-meter.user.js
+# XcodeGen 生成物とビルド成果物
+GeminiMeter.xcodeproj/
+build/
+Payload/
+*.ipa
