@@ -1,6 +1,11 @@
 (() => {
-  if (window.__gemMeter) return;
+  // 同じタブで動いている前の版が「まだ生きている」ときだけ二重起動を避ける。
+  // 拡張機能を更新すると前の版は止まる（chrome.runtime.id が消える）が、window の目印は残る。
+  // 以前は目印だけで判断していたため、更新後は新しい版が起動せず、止まった前の版の表示だけが残っていた（2026-12-23 修正）。
+  try { if (window.__gemMeterAlive && window.__gemMeterAlive()) return; } catch { /* 前の版の確認に失敗したら作り直す */ }
+  try { window.__gemMeterStop && window.__gemMeterStop(); } catch { /* 止められなくても先へ進む */ }
   window.__gemMeter = true;
+  window.__gemMeterAlive = () => { try { return !!chrome.runtime?.id; } catch { return false; } };
   document.getElementById('gemini-power-meter')?.remove();
   const host = document.createElement('div');
   host.id = 'gemini-power-meter';
@@ -702,7 +707,9 @@
         : `${modeLabel(lastMode)}：軽い質問の約${heroMult < 10 ? heroMult.toFixed(1) : Math.round(heroMult)}倍`;
       renderRich(f('heroHead'), head);
     } else {
-      renderRich(f('heroHead'), avgMult > 0 ? `今日の平均：${multWords(avgMult)}` : '今のモードは不明です');
+      // Geminiの「自動モード」はモデルを画面に出さないので、不明とせず自動モードと書く（2026-12-23）
+      const autoMode = /自動|auto/i.test(lastMode?.label || '');
+      renderRich(f('heroHead'), avgMult > 0 ? `今日の平均：${multWords(avgMult)}` : (autoMode ? '自動モード（モデルはGeminiが選びます）' : '今のモードは不明です'));
     }
     setGauge(heroMult);
 
@@ -718,9 +725,12 @@
     f('tHeavyVal').textContent = td.h > 0 ? `約${GE.sig2(td.h)} Wh` : '';
     // 警告は「今のモードが不明」のときだけ。過去7日の件数は「くわしく」へ
     f('modelWarn').hidden = cur.known;
-    f('modelWarn').textContent = cur.known ? '' : (avgMult > 0
-      ? `今のモードを読み取れていません。今日の平均（${multWords(avgMult)}）を表示しています`
-      : '今のモードを読み取れていません');
+    const autoNote = /自動|auto/i.test(lastMode?.label || '');
+    f('modelWarn').textContent = cur.known ? '' : autoNote
+      ? '自動モードでは使われたモデルが画面に出ないため、モデル不明として幅を広くとって推定しています'
+      : (avgMult > 0
+        ? `今のモードを読み取れていません。今日の平均（${multWords(avgMult)}）を表示しています`
+        : '今のモードを読み取れていません');
     f('modelUnkNote').hidden = !(wk.modelUnk > 0);
     f('modelUnkNote').textContent = wk.modelUnk > 0
       ? `この7日間のうち ${wk.modelUnk}回はモデルが分からず、幅を広めに計算しました` : '';
@@ -1199,8 +1209,6 @@
     bSub.textContent = '再読み込みしてください';
     chip.hidden = true;
     badge.classList.remove('idle', 'gust');
-    fly.classList.remove('go');
-    fly.hidden = true;
     document.removeEventListener('pointerdown', onDocPointer, true);
     document.removeEventListener('keydown', onDocKey, true);
     clearInterval(timer);
@@ -1247,6 +1255,14 @@
       onGenEnd
     }
   );
+
+  // 次の版が起動したときに、この版の監視と表示を止めてもらうための入口
+  window.__gemMeterStop = () => {
+    try { stop(); } catch { /* 止まっていてもよい */ }
+    clearInterval(timer);
+    clearInterval(modeTimer);
+    host.remove();
+  };
 
   chrome.storage.local.get(null).then(x => {
     o = x;
