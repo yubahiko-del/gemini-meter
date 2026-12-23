@@ -83,7 +83,7 @@ function drawE1() {
   const s2 = o.me && o.state2 && o.state2.srv === 'v2' ? o.state2 : null;
   const on = !!o.me;
 
-  $('hdrLabel').textContent = '今日の消費電力（推定）';
+  $('hdrLabel').textContent = '今日の自分';
   $('wh').textContent = td.w > 0 ? '約' + GM.parts(td.w, td.im).total : '0';
   $('cnt').textContent = '質問 ' + td.c + '回';
   $('ex').textContent = `CO2 約${GM.sig2Val(GM.co2FromWh(tWh))} g・水 約${GM.sig2Val(GM.waterFromWh(tWh))} mL（推定）`;
@@ -214,7 +214,7 @@ function drawE1() {
 
 function drawV1() {
   const n = GM.today(o), tm = GM.team(o), on = !!tm, p = GM.pendingCount(o);
-  $('hdrLabel').textContent = '今日の消費電力';
+  $('hdrLabel').textContent = '今日の自分';
   $('wh').textContent = GM.fmt(n * GM.wh);
   $('cnt').textContent = '質問 ' + n + '回';
   $('ex').textContent = `CO2 ${GM.fmt(n * GM.co2)} g・水 ${GM.fmt(n * GM.water)} mL`;
@@ -320,6 +320,7 @@ async function draw() {
   if (document.activeElement !== $('rate')) $('rate').value = o.rate || HOME.yen;
   $('err').hidden = !o.error; $('err').textContent = o.error || '';
   $('show').checked = o.show !== false;
+  $('meterHint').textContent = o.show !== false ? '自分のくわしい数字は、Geminiの画面右上の緑のメーターで見られます。' : '緑のメーターは今オフです。くわしい数字は、下の「今日の自分のくわしい数字」で見られます。';
   $('optin').checked = GM.optedIn(o);
   $('last').textContent = o.last ? '最後に数えた時刻：' + new Date(o.last).toLocaleString('ja-JP') : 'まだ質問を数えていません。Geminiで1回質問してみてください。';
 
@@ -373,4 +374,5 @@ $('diagCp').onclick = async () => {
 };
 let arm = 0;
 $('bye').onclick = async () => { if (Date.now() - arm > 5000) { arm = Date.now(); $('bye').textContent = 'もう一度押すと消えます（元に戻せません）'; return; } try { await send('leave'); } catch (x) { $('err').textContent = x.message; $('err').hidden = false; } $('bye').textContent = 'ランキングから抜けて記録を消す'; };
+chrome.storage.local.set({ popupAt: Date.now() }); // Geminiの画面で開いているメーターを閉じる合図
 chrome.storage.onChanged.addListener(draw); draw(); send('refresh').catch(() => {});

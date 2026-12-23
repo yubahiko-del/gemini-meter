@@ -760,6 +760,11 @@ function handleMessage(m, s, reply) {
     handleDone2(m).then(() => reply(true), () => reply(false));
     return true;
   }
+  if (m?.k === 'openPopup') {
+    if (!s?.tab?.url?.startsWith('https://gemini.google.com/') || !chrome.action.openPopup) { reply(false); return; }
+    chrome.action.openPopup({ windowId: s.tab.windowId }).then(() => reply(true), () => reply(false));
+    return true;
+  }
   if (m?.k === 'panelOpen') {
     refresh().then(() => reply(true), () => reply(false));
     return true;

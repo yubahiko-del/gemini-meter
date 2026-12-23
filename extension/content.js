@@ -166,7 +166,6 @@
   summary{font-size:12.5px;font-weight:700;cursor:pointer;padding:6px 0}
   .details-body{display:grid;gap:6px;padding:4px 0 2px}
   .parts{font-size:13px;font-weight:600;margin-top:4px}
-  .every{display:grid;gap:8px}
   .ev-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
   .ev-top b{overflow-wrap:anywhere}
   .ev-top strong{font-size:16px;white-space:nowrap}
@@ -258,23 +257,9 @@
           <span class="muted" data-f="tierNote"></span>
         </div>
       </div>
-      <div class="sec" data-f="everySec" hidden>
-        <p class="sec-h">みんなの電力（直近7日）</p>
-        <div class="every" data-f="everyList"></div>
-      </div>
-      <div class="sec" data-f="teamGoalSec" hidden>
-        <div class="kv"><p class="sec-h" data-f="teamGoalTitle">チーム目標 −10%</p><strong data-f="teamGoalNow"></strong></div>
-        <div class="bar"><i data-f="teamGoalBar"></i></div>
-        <span class="muted" data-f="teamGoalNote"></span>
-      </div>
-      <div class="sec" data-f="teamSec" hidden>
-        <p class="sec-h">みんなの今週合計（直近7日）</p>
-        <div class="kv"><strong data-f="teamWh"></strong><span class="muted" data-f="teamSub"></span></div>
-        <span class="muted" data-f="teamHome"></span>
-      </div>
-      <div class="sec" data-f="joinSec" hidden>
-        <p class="sec-h">みんなの記録を見るには</p>
-        <div class="join-box">ツールバーの拡張機能アイコンからニックネームを登録すると、チーム目標や自分の基準との比較が見られます。</div>
+      <div class="sec">
+        <button type="button" class="btn pri" data-f="openCrowd">みんなの記録に参加する</button>
+        <span class="muted" data-f="crowdNote">参加者の電力やランキング、設定はこちらです。</span>
       </div>
       <details>
         <summary>くわしく</summary>
@@ -436,6 +421,12 @@
 
   badge.addEventListener('click', () => { if (stale) { if (typeof location !== 'undefined') location.reload(); } else setOpen(!open); });
   closeBtn.addEventListener('click', () => { setOpen(false); badge.focus(); });
+  // みんなの記録・設定は拡張機能アイコンの画面にまとめてある。ここから直接開く（古いChromeでは開けないので案内を出す）
+  root.querySelector('[data-f="openCrowd"]')?.addEventListener('click', () => {
+    if (!alive()) { handleStale(); return; }
+    const fail = () => { f('crowdNote').textContent = 'Chromeの右上にある「Gemini電力メーター」のアイコンを押すと開きます。見当たらないときは、パズルの形のボタンの中にあります。'; };
+    chrome.runtime.sendMessage({ k: 'openPopup' }).then(ok => { if (ok !== true) fail(); }, fail);
+  });
 
   /* 葉アニメーションのJSつなぎ。
      待機の浮遊は枠内の葉ロゴだけ。風は右→左、決め打ち間隔で最大40回/ページ。
@@ -728,17 +719,6 @@
     f('tParts').hidden = td.c === 0;
     f('tParts').textContent = GM.partsText(td.w, td.im);
     f('tHeavy').hidden = !(td.h > 0);
-    const everyRows = GM.everyone(o);
-    f('everySec').hidden = !everyRows;
-    if (everyRows) {
-      const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-      f('everyList').replaceChildren(...everyRows.map((r, i) => {
-        const p = GM.parts(r.w, r.im), row = mk('div'), top = mk('div', 'ev-top');
-        top.append(mk('b', '', `${i + 1}. ${r.n}${r.me ? '（あなた）' : ''}`), mk('strong', '', p.total + ' Wh'));
-        row.append(top, mk('span', 'muted', `質問 ${p.q} Wh ＋ 画像 ${p.img} Wh`));
-        return row;
-      }));
-    }
     f('tHeavyVal').textContent = td.h > 0 ? `約${GE.sig2(td.h)} Wh` : '';
     // 警告は「今のモードが不明」のときだけ。過去7日の件数は「くわしく」へ
     f('modelWarn').hidden = cur.known;
@@ -804,22 +784,7 @@
       f('tierNote').textContent = '';
     }
 
-    f('teamSec').hidden = true;
-    const team = s2?.team;
-    if (team) {
-      f('teamGoalSec').hidden = false;
-      f('teamGoalTitle').textContent = `チーム目標 −${team.goal}%`;
-      f('teamGoalNow').textContent = `いま ${fmtPctDiff(team.pct)}`;
-      const barPct = Math.max(0, Math.min(100, Math.round((team.pct / team.goal) * 100)));
-      f('teamGoalBar').style.width = barPct + '%';
-      f('teamGoalNote').textContent = team.pct >= team.goal
-        ? `チームで基準比−${team.goal}%を達成しました`
-        : `チームはいま基準比${fmtPctDiff(team.pct)}です`;
-    } else {
-      f('teamGoalSec').hidden = true;
-    }
-
-    f('joinSec').hidden = !!o.me;
+    f('openCrowd').textContent = o.me ? 'みんなの記録を見る' : 'みんなの記録に参加する';
     f('note').textContent = '※推定値です。Web版だけを数えます。文字数だけを数え、本文は保存も送信もしません。';
   };
 
@@ -845,11 +810,9 @@
     f('tRange').hidden = true;
     f('tHeavy').hidden = true;
     f('tParts').hidden = true;
-    f('everySec').hidden = true;
     f('modelWarn').hidden = true;
     f('modelUnkNote').hidden = true;
     f('avgMult').textContent = '今日の平均倍率: 軽い質問なみ（回数のみで推定中）';
-    f('teamGoalSec').hidden = true;
 
     f('tWh').textContent = '約' + GM.fmt(tWh) + ' Wh';
     f('tCnt').textContent = n + '回';
@@ -875,18 +838,7 @@
     tierEl.textContent = pace.ready ? `ティア ${pace.tier}（${pace.label}）` : '計測中';
     f('tierNote').textContent = pace.ready ? '自分の過去ペース比' : `週${GM.MIN_WEEK}回未満または記録蓄積中`;
 
-    if (tm && tm.count > 1) {
-      f('teamSec').hidden = false;
-      f('joinSec').hidden = true;
-      const sumWh = tm.weekTotal * GM.wh;
-      const th = homeOf(sumWh, o.rate);
-      f('teamWh').textContent = GM.fmt(sumWh) + ' Wh';
-      f('teamSub').textContent = `${tm.count}人・合計 ${tm.weekTotal}回`;
-      f('teamHome').textContent = tm.weekTotal ? `電気代 約${th.yen}・スマホの充電 ${pw(sumWh / 15)}・エアコン ${th.aircon}` : 'まだ今週の記録はありません';
-    } else {
-      f('teamSec').hidden = true;
-      f('joinSec').hidden = !!o.me;
-    }
+    f('openCrowd').textContent = o.me ? 'みんなの記録を見る' : 'みんなの記録に参加する';
 
     f('note').textContent = '※推定値です。Web版だけを数えます。文字数だけを数え、本文は保存も送信もしません。';
   };
@@ -1295,5 +1247,6 @@
     if (!GM.e1Enabled(o)) stop.stopOutputWatchers?.();
     draw();
     if (c.lastDone?.newValue) handleLastDone(c.lastDone.newValue);
+    if (c.popupAt?.newValue && open) setOpen(false); // 2つの画面が重ならないように閉じる
   });
 })();
