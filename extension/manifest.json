@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gemini電力メーター",
-  "version": "2.10.1",
+  "version": "2.10.2",
   "description": "Geminiに質問するたびに消費電力の推定値を自動で記録します。質問の本文は保存も送信もしません。",
   "minimum_chrome_version": "116",
   "permissions": [

@@ -267,6 +267,16 @@ function watchGemini(onAsk, opts) {
     let stableSec = 0;
     let lastInfo = null;
     let sawResponse = false;
+    // 画像が出たことを、回答の部品や「作成中」の飾りに頼らずに見つける（2026-12-23: 画像が出ても「考え中」のまま終わらない人がいた）
+    const seenImgs = new Set(document.querySelectorAll(GM_DETECT.IMAGE_SELECTORS));
+    let imgCount = 0, imgStill = 0, ticks = 0, errors = 0;
+    const freshImages = () => {
+      const q = document.querySelectorAll('user-query');
+      const lastQ = q[q.length - 1];
+      return [...document.querySelectorAll(GM_DETECT.IMAGE_SELECTORS)].filter(im => !seenImgs.has(im) &&
+        (!lastQ || !lastQ.compareDocumentPosition || (lastQ.compareDocumentPosition(im) & 4)) &&
+        !(im.closest && im.closest('button:not(.image-button), .avatar, [class*="icon"]')));
+    };
 
     let ended = false;
     const endGen = partial => {
@@ -300,55 +310,75 @@ function watchGemini(onAsk, opts) {
     activeWatchers.add(stopWatch);
 
     const iv = setInterval(() => {
-      // 同意が取り消されたら出力監視も即座に止める（文字数読み取り・done2送信をしない）
-      if (!isOptedIn()) {
-        clearInterval(iv);
-        activeWatchers.delete(stopWatch);
-        endGen(true);
-        return;
-      }
-      // 別の会話へ移動したら打ち切り
-      const curMatch = /\/(app|gem\/[^/]+)\/(\w+)/.exec(location.pathname);
-      if (baseConvId && curMatch && curMatch[2] !== baseConvId) {
-        finish(true);
-        return;
-      }
-
-      const resps = document.querySelectorAll('model-response');
-      const stopping = isStopVisible();
-      let target = null;
-      if (resps.length > preM) {
-        target = resps[resps.length - 1];
-        sawResponse = true;
-      } else if (resps.length > 0 && (stopping || sawResponse)) {
-        // 再生成など model-response の総数が変わらないケース
-        target = resps[resps.length - 1];
-        sawResponse = true;
-      }
-
-      if (target) {
-        const info = GM_DETECT.inspectResponse(target);
-        lastInfo = info;
-        if (onGenTick && info.outChars) onGenTick(eid, info.outChars);
-        const sig = `${info.outChars ? info.outChars.ja : -1}:${info.outChars ? info.outChars.other : -1}:${info.images}:${info.videos}`;
-        if (sig === lastSig && (info.outChars !== null || info.images > 0 || info.videos > 0)) {
-          if (!stopping) stableSec++;
-          else stableSec = 0;
-        } else {
-          lastSig = sig;
-          stableSec = 0;
-        }
-        if (GM_DETECT.imageGenPending(target)) stableSec = 0;   // 画像がまだ出ていない
-        if (stableSec >= 3 && !stopping) {
-          finish(false);
+      try {
+        // 同意が取り消されたら出力監視も即座に止める（文字数読み取り・done2送信をしない）
+        if (!isOptedIn()) {
+          clearInterval(iv);
+          activeWatchers.delete(stopWatch);
+          endGen(true);
           return;
         }
-      }
+        // 別の会話へ移動したら打ち切り
+        const curMatch = /\/(app|gem\/[^/]+)\/(\w+)/.exec(location.pathname);
+        if (baseConvId && curMatch && curMatch[2] !== baseConvId) {
+          finish(true);
+          return;
+        }
 
-      // 画像を作っている途中なら、時間がかかっても最長10分までは待つ
-      const limit = target && GM_DETECT.imageGenPending(target) ? Math.max(maxMs, 600000) : maxMs;
-      if (Date.now() - startMs >= limit) {
-        finish(true);
+        const resps = document.querySelectorAll('model-response');
+        const stopping = isStopVisible();
+        let target = null;
+        if (resps.length > preM) {
+          target = resps[resps.length - 1];
+          sawResponse = true;
+        } else if (resps.length > 0 && (stopping || sawResponse)) {
+          // 再生成など model-response の総数が変わらないケース
+          target = resps[resps.length - 1];
+          sawResponse = true;
+        }
+
+        // 回答の部品が見つからなくても、質問のあとに新しい画像が出ていれば、それを回答とみなす
+        const fresh = freshImages();
+        if (!target && fresh.length) target = (fresh[0].closest && fresh[0].closest('model-response, generated-image, .generated-image')) || fresh[0].parentElement;
+        if (++ticks % 20 === 0) {
+          dg('待っています ' + ticks + '秒 質問' + count('user-query') + ' 回答' + resps.length + '(前' + preM + ') 停止ボタン' + (stopping ? 'あり' : 'なし') +
+            ' 作成中' + (GM_DETECT.imageGenPending(target) ? 'あり' : 'なし') + ' 新しい画像' + fresh.length + ' 生成画像の部品' + count('generated-image, single-image'));
+        }
+        if (target) {
+          const info = GM_DETECT.inspectResponse(target);
+          info.images = Math.max(info.images, fresh.length);
+          lastInfo = info;
+          // 画像が出て枚数が変わらなければ、停止ボタンや「作成中」の飾りが残っていても終わりとする
+          // （前の回答を見ているだけのときは数えない）
+          if (info.images > 0 && info.images === imgCount && (resps.length > preM || fresh.length)) imgStill++;
+          else { imgCount = info.images; imgStill = 0; }
+          const empty = target.querySelectorAll ? [...target.querySelectorAll('generated-image')].some(el => !el.querySelector('img')) : false;
+          if (imgCount > 0 && imgStill >= (empty ? 30 : stopping ? 15 : 6)) { finish(false); return; }
+          if (onGenTick && info.outChars) onGenTick(eid, info.outChars);
+          const sig = `${info.outChars ? info.outChars.ja : -1}:${info.outChars ? info.outChars.other : -1}:${info.images}:${info.videos}`;
+          if (sig === lastSig && (info.outChars !== null || info.images > 0 || info.videos > 0)) {
+            if (!stopping) stableSec++;
+            else stableSec = 0;
+          } else {
+            lastSig = sig;
+            stableSec = 0;
+          }
+          if (GM_DETECT.imageGenPending(target)) stableSec = 0;   // 画像がまだ出ていない
+          if (stableSec >= 3 && !stopping) {
+            finish(false);
+            return;
+          }
+        }
+
+        // 画像を作っている途中なら、時間がかかっても最長10分までは待つ
+        const limit = target && GM_DETECT.imageGenPending(target) ? Math.max(maxMs, 600000) : maxMs;
+        if (Date.now() - startMs >= limit) {
+          finish(true);
+        }
+      } catch (e) {
+        // 1回の失敗で監視を止めない。続くときは、それまでに分かった分で終える
+        if (++errors === 1) dg('監視のエラー ' + (e && e.message));
+        if (errors >= 5) finish(true);
       }
     }, 1000);
   }

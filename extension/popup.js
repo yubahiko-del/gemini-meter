@@ -365,6 +365,12 @@ $('btnKeepV1').onclick = async () => {
   try { await send('dismissConsent'); await draw(); } catch {}
 };
 $('cp').onclick = async () => { try { await navigator.clipboard.writeText(o.me.id + '.' + o.me.token); $('cp').textContent = 'コピーしました（他の人に見せないでください）'; } catch { $('cp').textContent = 'コピーできませんでした'; } };
+// 不具合調査用。時刻と動いた順番、版、今日の合計だけ（文章・ニックネーム・引き継ぎコードは入れない）
+$('diagCp').onclick = async () => {
+  const x = await chrome.storage.local.get(['diag_page', 'diag_bg', 'ed']);
+  const text = ['Gemini電力メーター ' + (chrome.runtime.getManifest?.().version || ''), '今日 ' + JSON.stringify((x.ed || {})[GM.jstDay(0)] || {}), '[画面]', ...(x.diag_page || []), '[裏側]', ...(x.diag_bg || [])].join('\n');
+  try { await navigator.clipboard.writeText(text); $('diagCp').textContent = 'コピーしました。チャットに貼り付けてください'; } catch { $('diagCp').textContent = 'コピーできませんでした'; }
+};
 let arm = 0;
 $('bye').onclick = async () => { if (Date.now() - arm > 5000) { arm = Date.now(); $('bye').textContent = 'もう一度押すと消えます（元に戻せません）'; return; } try { await send('leave'); } catch (x) { $('err').textContent = x.message; $('err').hidden = false; } $('bye').textContent = 'ランキングから抜けて記録を消す'; };
 chrome.storage.onChanged.addListener(draw); draw(); send('refresh').catch(() => {});
