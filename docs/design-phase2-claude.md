@@ -74,7 +74,7 @@
 | inDef | 入力長不明のときの入力トークン | 60 | 20 | 500 | 【設計値】 |
 | outDef | 出力長不明のときの出力トークン | 500 | 100 | 2,000 | 【設計値】 |
 | fileTok | 添付1件の入力トークン | 1,000 | 258 | 5,000 | E-7 |
-| img | 生成画像1枚（mWh、`h` 系列） | 2,900 | 1,000 | 6,000 | Luccioni et al. 2023（FAccT 2024）が測った画像生成モデルの平均「1,000回で約2.9kWh」。ただし本書作成時に原文を再確認していない（未確認） |
+| img | 生成画像1枚（mWh、`h` 系列） | 1,100 | 200 | 4,500 | 2026-12-23に変更（旧 2,900／1,000／6,000）。ML.ENERGY Leaderboard v3.0（NeurIPS 2025）の画像生成7モデルの中央値0.45Wh（GPUのみ、1024×1024、B200）に、Elsworth et al. 2025 の補正2.4（チップのみ0.10Wh→全体0.24Wh）をかけた値。幅は最も軽い/重いモデル（0.094/1.855Wh）×2.4。Gemini自体の実測ではない【推測】。詳細は `docs/SPEC.md` |
 | vid | 生成動画1本（mWh、`h` 系列） | 940,000 | 94,000 | 940,000 | MIT Technology Review（2025-05）がオープンモデルで5秒の動画に約3.4MJ（≈944Wh）と報じた値。原文は再確認していない（未確認）。下限は「Google の方が10倍効率がよい」場合を仮定した【推測】 |
 | manual | 手動記録1回 | 240 | （全不明の lo） | （全不明の hi） | E-13 |
 
@@ -89,13 +89,13 @@
   const S = {
     rep: { c0: 40, aOut: 0.40, ratio: 25, k: { lite: 0.5, flash: 1, pro: 3, unk: 0.8 },
            think: { off: 0, std: 1000, high: 4000, research: 20000, unk: 0 },
-           jaTok: 1.0, cpt: 4, inDef: 60, outDef: 500, fileTok: 1000, img: 2900, vid: 940000 },
+           jaTok: 1.0, cpt: 4, inDef: 60, outDef: 500, fileTok: 1000, img: 1100, vid: 940000 },
     lo:  { c0: 20, aOut: 0.20, ratio: 25, k: { lite: 0.3, flash: 1, pro: 2, unk: 0.3 },
            think: { off: 0, std: 300, high: 1000, research: 5000, unk: 0 },
-           jaTok: 0.7, cpt: 5, inDef: 20, outDef: 100, fileTok: 258, img: 1000, vid: 94000 },
+           jaTok: 0.7, cpt: 5, inDef: 20, outDef: 100, fileTok: 258, img: 200, vid: 94000 },
     hi:  { c0: 60, aOut: 0.80, ratio: 25, k: { lite: 0.8, flash: 1, pro: 6, unk: 6 },
            think: { off: 0, std: 3000, high: 16000, research: 100000, unk: 4000 },
-           jaTok: 1.5, cpt: 3, inDef: 500, outDef: 2000, fileTok: 5000, img: 6000, vid: 940000 },
+           jaTok: 1.5, cpt: 3, inDef: 500, outDef: 2000, fileTok: 5000, img: 4500, vid: 940000 },
   };
   const W_MIN = 20, W_MAX = 20000, MANUAL = 240;
   const Q = { MODEL: 1, THINK: 2, IN: 4, OUT: 8, MANUAL: 16 };
@@ -175,13 +175,13 @@
 | T6 | pro, high, in {ja:60}, out {ja:20000} | 20000 | — | 0 | 0 | 上限クランプ |
 | T7 | flash, off, in {0,0}, out {0,0} | 40 | — | 0 | 0 | 固定分 c0 だけになること |
 | T8 | manual:true | 240 | 26 / 20000 | 0 | 31 | 手動記録 |
-| T9 | flash, off, in {ja:60}, out {0,0}, images:1 | 41 | — | 2900 | 0 | 画像は h に入り、w には入らないこと |
+| T9 | flash, off, in {ja:60}, out {0,0}, images:1 | 41 | — | 1100 | 0 | 画像は h に入り、w には入らないこと |
 | T10 | flash, off, in {ja:20}, out {0,0}, videos:1 | 40 | — | 940000 | 0 | 動画 |
 | T11 | flash, off, in {ja:-1,other:5}, out {ja:500} | 241 | — | 0 | 4 | 不正な入力は「不明」として扱うこと |
 | T12 | model:'ultra', off, in {ja:60}, out {ja:500} | 201 | — | 0 | 1 | 知らないモデル名は unk になること |
 | T13 | flash, off, in {0,0}, out {0,0}, files:50 | 200 | — | 0 | 0 | 添付は10件で頭打ちになること |
 | T14 | flash, research, in {ja:100}, out {ja:5000} | 10042 | — | 0 | 0 | Deep Research |
-| T15 | images:99, videos:9 | — | — | 8×2900+2×940000 = 1,903,200 | — | 重い生成の上限 |
+| T15 | images:99, videos:9 | — | — | 8×1100+2×940000 = 1,888,800 | — | 重い生成の上限 |
 | T16 | `estimate(null)` | 201 | — | 0 | 15 | 例外を出さないこと |
 | T17 | `sumDay([T1, T8, T2])` | c=3, w=682, man=1, qm=[2,2,2,2] | — | — | — | 集計 |
 | T18 | `sig2(241)` / `sig2(4310)` / `sig2(12400)` / `sig2(123000)` / `sig2(0)` | "0.24" / "4.3" / "12" / "120" / "0" | — | — | — | 有効数字2桁の表示 |
