@@ -1,24 +1,188 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>Gemini電力メーター</title><style>
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;width:350px;font:14px/1.5 "Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;color:#191710;background:#fff}
-header{background:#ffd41f;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}header b{font-size:38px;line-height:1.1;font-variant-numeric:tabular-nums}header small{font-size:16px;margin-left:4px}header div:last-child{text-align:right}
-main{padding:14px 16px 16px}h2{font-size:16px;margin:0}p{margin:0}.s{color:#5c5848;font-size:13px}.er{color:#b3180f;font-weight:700;font-size:13px}
-button{min-height:38px;border:1.5px solid #191710;border-radius:7px;background:#fff;color:#191710;font:inherit;font-weight:700;cursor:pointer;padding:5px 12px}button:hover{background:#f6f3e8}button:disabled{opacity:.45}.k{background:#191710;color:#fff}.k:hover{background:#3b3931}
-input:not([type=checkbox]){width:100%;min-height:38px;border:1.5px solid #191710;border-radius:7px;font:inherit;padding:5px 10px}:focus-visible{outline:3px solid #d4261f;outline-offset:1px}
-form,.g{display:grid;gap:6px;margin-top:8px}label{font-weight:700;font-size:13px}.seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1;min-height:32px;padding:2px}.seg [aria-pressed=true]{background:#191710;color:#fff}
-ol{list-style:none;margin:8px 0 0;padding:0;max-height:210px;overflow-y:auto}li{padding:6px 0;border-top:1px solid #dcd7c4}.r{display:flex;gap:8px;align-items:baseline}.r b{flex:1;overflow-wrap:anywhere}.r span{font-weight:700;white-space:nowrap}.bar{height:9px;background:#e6e1d0;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:#191710}.me .bar i{background:#d4261f}
-#tt{margin-bottom:16px}dl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 0}dl div{background:#f6f3e8;border-radius:8px;padding:7px 11px}dl .y{background:#191710;color:#fff}dt{font-size:13px}dd{margin:0;font-size:21px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}details{border-top:1px solid #dcd7c4;margin-top:10px}summary{font-weight:700;cursor:pointer;padding:9px 0}details[open]{padding-bottom:6px}a{color:inherit}.chk{display:flex;gap:8px;align-items:center;margin-top:8px}
-</style></head><body><header><div>今日の消費電力<br><b><span id="wh">0.00</span><small>Wh</small></b></div><div><span id="cnt"></span><br><span class="s" id="ex" style="color:#4b4416"></span></div></header>
-<main><section id="tt"><h2>今日の電力を家の電気にすると</h2><dl><div class="y"><dt>電気代</dt><dd id="hy"></dd></div><div><dt>エアコン</dt><dd id="ha"></dd></div><div><dt>スマホの充電</dt><dd id="hp"></dd></div><div><dt>照明（LED電球1個）</dt><dd id="hl"></dd></div></dl></section><p class="s" id="imgnote" hidden style="margin-bottom:10px">※ 画像の電力は、Geminiの実測値がまだ公開されていないため、一般的な画像生成AIの測定値からの推定です（1枚1.1 Wh、幅0.2〜4.5 Wh）。</p><p class="er" id="err" role="alert" hidden></p>
-<section id="out"><h2>みんなと比べる</h2><p class="s">最初の1回だけ。あとは質問するたびに自動で載ります。</p><form id="join"><label for="nick">ニックネーム（20文字まで）</label><input id="nick" maxlength="20" autocomplete="off" required><label for="inv">合言葉（教えてもらった場合だけ）</label><input id="inv" autocomplete="off"><button class="k">ランキングに参加</button></form><p class="s" style="margin-top:6px">ニックネームと、質問した回数・作った画像の枚数が、参加者全員に見えます。質問の文章や画像そのものは送りません。</p>
-<details><summary>前の記録とつなげる</summary><form id="link"><label for="lc">引き継ぎコード</label><input id="lc" autocomplete="off" required><button>つなげる</button></form></details></section>
-<section id="in" hidden><h2>消費電力ランキング</h2><div class="seg" id="seg"><button data-r="w">7日</button><button data-r="m">30日</button><button data-r="t">累計</button></div><p id="cmp"></p><ol id="rk"></ol><p class="s" id="sy" style="margin-top:6px"></p></section>
-<details><summary>設定</summary><div class="g" style="margin-top:0"><button id="plus">スマホなどで質問した分を＋1回</button><button id="plusi">スマホなどで作った画像を＋1枚</button></div><label class="chk"><input type="checkbox" id="show">Geminiの画面にメーターを出す</label>
-<form id="rf"><label for="rate">電気料金（1 kWhあたりの円）</label><input id="rate" type="number" min="1" max="200" step="0.1" required><button>変更する</button></form>
-<div id="acct" hidden><form id="ren"><label for="nn">ニックネーム</label><input id="nn" maxlength="20" autocomplete="off" required><button>変更する</button></form><div class="g"><button id="cp">引き継ぎコードをコピー</button><button id="bye">ランキングから抜けて記録を消す</button></div></div>
-<h2 style="margin-top:10px;font-size:14px">計算のしかたと注意</h2>
-<p class="s" style="margin-top:4px">・質問1回＝0.24 Wh。Googleの論文（2025年）にある、Geminiアプリのテキスト質問の中央値（Googleの実測）です。長い質問や考える時間の長い回答でも同じ値で数えます。</p>
-<p class="s" style="margin-top:4px">・画像1枚＝1.1 Wh（推定）。Googleは画像生成の電力を公開していないため、ML.ENERGY（NeurIPS 2025）が7つの画像生成AIを測った中央値0.45 Whに、Googleの論文の補正（2.4倍）をかけた値です。Gemini自体の値ではなく、実際は0.2〜4.5 Whほどの幅があります。画像を作ったときは、その質問の0.24 Whに加えて数えます。</p>
-<p class="s" style="margin-top:4px">・CO2と水は、文章と同じ割合で画像にも当てはめています。</p>
-<p class="s" style="margin-top:4px">・エアコンは500 W（6〜8畳の暖房の目安）、照明は8 W、スマホの電池は15 Whとして計算しています。</p>
-<p class="s" style="margin-top:4px">・どれも目安です。実際の消費電力とは違います。根拠の詳細は<a href="https://github.com/yubahiko-del/gemini-meter/blob/main/docs/SPEC.md" target="_blank" rel="noopener">仕様書</a>にあります。</p></details><p class="s" id="last" style="margin-top:6px"></p></main>
-<script src="common.js"></script><script src="home.js"></script><script src="popup.js"></script></body></html>
+:root{--accent:#1F6E46;--accent-ink:#FFFFFF;--accent-sub:#DCEBE2;--accent-edge:transparent;--paper:#FFFFFF;--ink:#1D2A20;--sub:#55665A;--leaf:#276A42;--leaf-soft:#E3F1E6;--line:#D5DFD8;--card:#F2F7F3;--focus:#2F7D4F;--track:#E3EAE5;--fill:#2F7D4F;--sun:var(--accent);--sun-edge:var(--accent-edge);--sun-ink:var(--accent-ink);--amber:var(--fill);--brass:var(--fill);--gauge:var(--fill);--glass:var(--paper)}
+@media(prefers-color-scheme:dark){:root{--accent:#237A4C;--accent-sub:#DDEDE3;--paper:#F3F6F4;--line:#CBD6CF}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;width:380px;font:14px/1.55 "Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;color:var(--ink);background:var(--glass)}
+header{padding:16px 16px 4px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+header b{font-size:34px;line-height:1.1;color:var(--leaf);font-variant-numeric:tabular-nums}
+header small{font-size:14px;margin-left:4px;color:var(--sub)}
+header div:last-child{text-align:right}
+#hdrLabel{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--sub)}
+main{padding:12px 16px 16px}
+h2{font-size:13px;letter-spacing:.04em;margin:0}
+p{margin:0}
+.s{color:var(--sub);font-size:12.5px;line-height:1.5}
+.er{font-weight:700;font-size:13px;margin-bottom:10px}
+.conv-note{font-size:10.5px;color:var(--sub);line-height:1.5;margin-top:6px}
+dd small{display:block;font-size:11px;font-weight:400;color:var(--sub);margin-top:2px}
+.eco{background:var(--leaf-soft);color:var(--leaf);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:12px;line-height:1.5}
+.warn{border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:12.5px;line-height:1.5;margin-top:6px;color:var(--sub)}
+.heavy{background:var(--card);border-radius:12px;padding:7px 10px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-variant-numeric:tabular-nums}
+.consent{background:var(--card);border-radius:14px;padding:12px;margin-bottom:12px;display:grid;gap:8px;font-size:12.5px;line-height:1.6}
+.consent-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+button{min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--glass);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:5px 16px;transition:transform 120ms ease-out}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.45}
+.k{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+input:not([type=checkbox]){width:100%;min-height:40px;border:1px solid var(--line);border-radius:12px;background:var(--glass);color:var(--ink);font:inherit;padding:5px 12px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+form,.g{display:grid;gap:6px;margin-top:8px}
+label{font-weight:700;font-size:13px}
+#tt{margin-bottom:14px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}
+dl div{background:var(--card);border-radius:14px;padding:10px 12px}
+dt{font-size:11.5px;color:var(--sub)}
+dd{margin:2px 0 0;font-size:17px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.card{background:var(--card);border-radius:14px;padding:10px 12px;display:grid;gap:2px;align-content:start}
+.card h3{font-size:11.5px;font-weight:700;color:var(--sub);margin:0}
+.card .big{font-size:21px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+.card .big small{font-size:12px;margin-left:2px;color:var(--sub)}
+.card .val{font-size:14px;font-weight:700;line-height:1.35}
+.team-goal{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:grid;gap:5px}
+.team-goal-h{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700}
+.cmp{background:var(--card);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.55;margin-bottom:12px}
+.rk-head{display:grid;gap:2px}
+ol{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow-y:auto}
+li{padding:7px 6px;border-top:1px solid var(--line)}
+li.me{background:var(--card);border-radius:8px;box-shadow:inset 2px 0 0 var(--fill)}
+.r{display:flex;gap:6px;align-items:center}
+.pos{min-width:20px;font-weight:700;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.r b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13.5px}
+.metric{font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tier{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--card);color:var(--sub)}
+.tier[data-t="S"]{color:var(--ink);box-shadow:inset 0 0 0 1px var(--fill)}
+.tier[data-t="A"]{color:var(--ink)}
+.bar{height:6px;background:var(--track);border-radius:3px;overflow:hidden;margin:5px 0 3px;box-shadow:inset 0 0 0 1px #B9C9BE}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2F7D4F 0%,#6FB287 55%,#CDEBD6 82%,#FFFFFF 100%);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(31,92,56,.35)}
+details{border-top:1px solid var(--line);margin-top:12px}
+summary{font-weight:700;cursor:pointer;padding:9px 0}
+details[open]{padding-bottom:6px}
+.about-list{margin:4px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55;display:grid;gap:4px}
+a{color:inherit}
+.chk{display:flex;gap:8px;align-items:center;margin-top:8px}
+.note{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);color:var(--sub);font-size:12px;line-height:1.5}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style></head><body>
+<header>
+  <div><span id="hdrLabel">今日の消費電力（推定）</span><br><b><span id="wh">0.00</span><small>Wh</small></b></div>
+  <div><span id="cnt"></span><br><span class="s" id="ex"></span></div>
+</header>
+<main>
+  <section class="consent" id="consent" hidden>
+    <p>新しい版では、推定の精度を上げるために、質問と回答の<strong>文字数</strong>を数えます。数えるのは文字の数（日本語とそれ以外）だけで、文章そのものは保存も送信もしません。サーバーに送るのは、1日ごとの回数と推定Whの合計、読み取れなかった項目の件数です。</p>
+    <p>ランキングは自分で記録した値にもとづくもので、成績や賞品には結び付けません。いつでも設定から元に戻せます。元に戻すと、今まで通り回数だけで数えます。</p>
+    <div class="consent-act">
+      <button type="button" class="k" id="btnOptIn">くわしい推定を使う</button>
+      <button type="button" id="btnKeepV1">今まで通りにする</button>
+    </div>
+  </section>
+
+  <section id="tt">
+    <h2>今日の電力を家の電気にすると</h2>
+    <p class="s" id="range" hidden></p>
+    <div class="heavy" id="heavy" hidden><span>画像・動画（別枠）</span><span id="heavyVal"></span></div>
+    <dl>
+      <div><dt>スマホの充電</dt><dd><span id="hp"></span><small id="hpSub" hidden></small></dd></div>
+      <div class="y"><dt>電気代</dt><dd><span id="hy"></span><small id="hySub" hidden></small></dd></div>
+    </dl>
+    <p class="conv-note">スマホ1回分 = 15 Wh（一般的なスマホ電池の容量。充電ロスは含めない）。データセンター側の推定で、端末の電池は減りません。</p>
+    <details>
+      <summary>くわしく</summary>
+      <p class="s" id="avgMult"></p>
+      <p class="s" id="ha"></p>
+      <p class="s" id="hl"></p>
+      <p class="s" id="modelUnk" hidden></p>
+    </details>
+  </section>
+  <p class="er" id="err" role="alert" hidden></p>
+
+  <section id="out">
+    <h2>みんなの記録に参加する</h2>
+    <p class="s">最初の1回だけ。あとは質問するたびに自動で記録され、自分の基準との比較やチーム目標が見られます。</p>
+    <form id="join">
+      <label for="nick">ニックネーム（20文字まで）</label>
+      <input id="nick" maxlength="20" autocomplete="off" required>
+      <label for="inv">合言葉（教えてもらった場合だけ）</label>
+      <input id="inv" autocomplete="off">
+      <button class="k">参加する</button>
+    </form>
+    <p class="s" id="joinNote" style="margin-top:6px">他の参加者に見えるのは、5人以上そろったときのニックネームと改善率・順位だけです。回数や消費電力の量は返しません。文字数だけを数え、本文は保存も送信もしません。</p>
+    <details>
+      <summary>前の記録とつなげる</summary>
+      <form id="link">
+        <label for="lc">引き継ぎコード</label>
+        <input id="lc" autocomplete="off" required>
+        <button>つなげる</button>
+      </form>
+    </details>
+  </section>
+
+  <section id="in" hidden>
+    <div class="team-goal" id="teamGoal" hidden>
+      <div class="team-goal-h"><span id="tgTitle">チーム目標 −10%</span><span id="tgNow"></span></div>
+      <div class="bar"><i class="team" id="tgBar"></i></div>
+      <p class="s" id="tgNote"></p>
+    </div>
+    <div class="sum" id="sumV1">
+      <div class="card" id="teamCard">
+        <h3>チーム合計（今週）</h3>
+        <div class="big"><span id="twh">0.00</span><small>Wh</small></div>
+        <span class="s" id="tsub"></span>
+      </div>
+      <div class="card" id="meCard">
+        <h3 id="meCardTitle">自分の先週比</h3>
+        <div><span class="tier" id="mtier" data-t="-">計測中</span></div>
+        <div class="val" id="mpace">計測中</div>
+        <span class="s" id="mweek"></span>
+      </div>
+    </div>
+    <p class="cmp" id="cmp"></p>
+    <div class="rk-head">
+      <h2 id="rkTitle">省エネ改善率ランキング（今週）</h2>
+      <p class="s" id="rkDesc">自分の基準と比べた改善率で並べています。自己申告の値で、評価や賞品には結び付けません。</p>
+    </div>
+    <p class="s" id="rkEmpty" style="margin-top:8px" hidden></p>
+    <ol id="rk"></ol>
+    <p class="s" id="sy" style="margin-top:6px"></p>
+  </section>
+
+  <details>
+    <summary>この数値について</summary>
+    <ul class="about-list">
+      <li>表示する Wh は相対的な目安で、実測値ではありません。軽い質問（Flash・思考なし・短い質問1回）を Google 公表の中央値 0.24 Wh に合わせ、倍率は「軽い質問の○倍」で表示しています。</li>
+      <li>モデル係数（Lite 0.5 / Flash 1.0 / Pro 3.0 / 不明 0.8）、出力は入力の25倍の重み、思考トークンは固定値（思考レベル中 1,000 / 高 4,000 / Deep Research 20,000）で推定しています。</li>
+      <li>文字数は日本語 約1文字=1トークン、その他 約4文字=1トークンで換算し、画像・動画生成はランキング外の別枠で表示します。画像1枚は約1.1 Wh（幅0.2〜4.5 Wh）としています。Googleが画像生成の電力を公開していないため、一般的な画像生成AIの測定値（ML.ENERGY）からの推定で、Gemini自体の値ではありません。</li>
+      <li>基準値（E_base）は記録開始の翌日から14日間（利用日5日・20回以上、不足時は最長28日）の1利用日あたり推定Whで固定します。</li>
+      <li>回数だけの旧データとは中身と単位が異なるため、新しい推定式では旧データを基準に使わず、改めて14日間で基準をつくります。</li>
+      <li>エアコンは 500 W、照明は 8 W、スマホ電池は 15 Wh として計算しています。CO2（0.03 g）・水（0.26 mL）は 0.24 Wh あたりとして Wh に比例換算しています。</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>設定</summary>
+    <button id="plus">スマホなどで質問した分を＋1回</button>
+    <label class="chk"><input type="checkbox" id="optin">くわしい推定（文字数を数える）</label>
+    <label class="chk"><input type="checkbox" id="show">Geminiの画面にメーターを出す</label>
+    <form id="rf">
+      <label for="rate">電気料金（1 kWhあたりの円）</label>
+      <input id="rate" type="number" min="1" max="200" step="0.1" required>
+      <button>変更する</button>
+    </form>
+    <div id="acct" hidden>
+      <form id="ren">
+        <label for="nn">ニックネーム</label>
+        <input id="nn" maxlength="20" autocomplete="off" required>
+        <button>変更する</button>
+      </form>
+      <div class="g">
+        <button id="cp">引き継ぎコードをコピー</button>
+        <button id="bye">ランキングから抜けて記録を消す</button>
+      </div>
+    </div>
+  </details>
+  <p class="s" id="last" style="margin-top:8px"></p>
+  <p class="note" id="footNote">※推定値です。Web版だけを数えます。文字数だけを数え、本文は保存も送信もしません。</p>
+</main>
+<script src="common.js"></script><script src="estimator.js"></script><script src="home.js"></script><script src="popup.js"></script>
+</body></html>

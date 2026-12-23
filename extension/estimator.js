@@ -6,24 +6,26 @@
   const FV = 'e1';
   const MODELS = ['lite', 'flash', 'pro'];
   const THINKS = ['off', 'std', 'high', 'research'];
+  // img（生成画像1枚, mWh）: ML.ENERGY Leaderboard v3.0 の画像生成7モデル中央値0.45Wh（GPUのみ, 1024², B200）×
+  //   Google論文の補正2.4（チップのみ0.10Wh→全体0.24Wh）≒1.1Wh。幅は最軽/最重モデル×2.4。Gemini自体の実測ではない（docs/SPEC.md）
   const S = {
     rep: {
       c0: 40, aOut: 0.40, ratio: 25,
       k: { lite: 0.5, flash: 1, pro: 3, unk: 0.8 },
       think: { off: 0, std: 1000, high: 4000, research: 20000, unk: 0 },
-      jaTok: 1.0, cpt: 4, inDef: 60, outDef: 500, fileTok: 1000, img: 2900, vid: 940000
+      jaTok: 1.0, cpt: 4, inDef: 60, outDef: 500, fileTok: 1000, img: 1100, vid: 940000
     },
     lo: {
       c0: 20, aOut: 0.20, ratio: 25,
       k: { lite: 0.3, flash: 1, pro: 2, unk: 0.3 },
       think: { off: 0, std: 300, high: 1000, research: 5000, unk: 0 },
-      jaTok: 0.7, cpt: 5, inDef: 20, outDef: 100, fileTok: 258, img: 1000, vid: 94000
+      jaTok: 0.7, cpt: 5, inDef: 20, outDef: 100, fileTok: 258, img: 200, vid: 94000
     },
     hi: {
       c0: 60, aOut: 0.80, ratio: 25,
       k: { lite: 0.8, flash: 1, pro: 6, unk: 6 },
       think: { off: 0, std: 3000, high: 16000, research: 100000, unk: 4000 },
-      jaTok: 1.5, cpt: 3, inDef: 500, outDef: 2000, fileTok: 5000, img: 6000, vid: 940000
+      jaTok: 1.5, cpt: 3, inDef: 500, outDef: 2000, fileTok: 5000, img: 4500, vid: 940000
     }
   };
   const W_MIN = 20;

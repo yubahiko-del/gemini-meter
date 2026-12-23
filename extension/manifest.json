@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Gemini電力メーター",
-  "version": "2.3.0",
-  "description": "Geminiの質問や画像生成のたびに消費電力の推定値を自動で記録し、みんなと比べられます。質問の内容は読み取りません。",
+  "version": "2.9.1",
+  "description": "Geminiに質問するたびに消費電力の推定値を自動で記録します。質問の本文は保存も送信もしません。",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage",
@@ -22,6 +22,7 @@
       ],
       "js": [
         "common.js",
+        "estimator.js",
         "home.js",
         "detect.js",
         "content.js"
