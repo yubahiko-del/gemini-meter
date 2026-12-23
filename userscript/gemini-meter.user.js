@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini電力メーター
 // @namespace    https://gemini.google.com/
-// @version      2.10.3
+// @version      2.10.4
 // @description  Geminiに質問するたびに消費電力の推定値を自動で記録します。質問の本文は保存も送信もしません。
 // @match        https://gemini.google.com/*
 // @run-at       document-idle
@@ -16,7 +16,7 @@
 (function (US) {
   'use strict';
 
-  const CLIENT_VERSION = '2.10.3-ios';
+  const CLIENT_VERSION = '2.10.4-ios';
   const STORAGE_KEY = 'gemini_power_meter_v2';
   const BASE_MWH = 241; // Flash・思考なし・入力60字・出力500字の e1 代表値（0.24Wh 基準）
 
@@ -85,6 +85,7 @@
         return {
           fv: FV,
           w: MANUAL,
+          im: 0,
           lo: text({}, S.lo),
           hi: text({}, S.hi),
           h: 0,
@@ -95,23 +96,28 @@
       }
       const im = int(f.images, 8);
       const vd = int(f.videos, 2);
+      // w は「質問＋画像」の合計、im はそのうち画像の分（2026-12-23 変更。以前は画像も h の別枠だった）。
+      // 動画は1本で桁違いに大きいので、これまでどおり別枠 h に入れる
+      const w = Math.min(W_MAX, text(f, S.rep) + im * S.rep.img);
       return {
         fv: FV,
-        w: text(f, S.rep),
-        lo: text(f, S.lo),
-        hi: text(f, S.hi),
-        h: im * S.rep.img + vd * S.rep.vid,
-        hLo: im * S.lo.img + vd * S.lo.vid,
-        hHi: im * S.hi.img + vd * S.hi.vid,
+        w,
+        im: Math.min(w, im * S.rep.img),
+        lo: text(f, S.lo) + im * S.lo.img,
+        hi: text(f, S.hi) + im * S.hi.img,
+        h: vd * S.rep.vid,
+        hLo: vd * S.lo.vid,
+        hHi: vd * S.hi.vid,
         qm: qmask(f)
       };
     }
 
     function sumDay(evs) {
-      const r = { c: 0, w: 0, lo: 0, hi: 0, h: 0, man: 0, qm: [0, 0, 0, 0] };
+      const r = { c: 0, w: 0, im: 0, lo: 0, hi: 0, h: 0, man: 0, qm: [0, 0, 0, 0] };
       for (const e of evs || []) {
         r.c++;
         r.w += e.w;
+        r.im += e.im || 0;
         r.lo += e.lo;
         r.hi += e.hi;
         r.h += e.h;
@@ -165,6 +171,36 @@
       if (!(v > 0)) return '0';
       return Number(v.toPrecision(2)).toLocaleString('ja-JP', { maximumFractionDigits: 6 });
     },
+    // 「質問＋画像＝合計」の表示用。小数2桁にそろえ、足し算が画面の上でも必ず合うようにする
+    parts(w, im) {
+      const c = x => Math.round((x || 0) / 10), t = c(w), i = Math.min(t, c(im));
+      const s = x => (x / 100).toLocaleString('ja-JP', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return { total: s(t), q: s(t - i), img: s(i) };
+    },
+    partsText(w, im) { const p = GM.parts(w, im); return `質問 ${p.q} Wh ＋ 画像 ${p.img} Wh ＝ 合計 ${p.total} Wh`; },
+    // 参加者全員の直近7日。自分の行は未送信の分も入れる。合計の多い順
+    everyone(o) {
+      const rows = o?.state2?.week;
+      if (!o?.me || !Array.isArray(rows)) return null;
+      const mine = GM.weekE1(o);
+      return rows.map(r => {
+        let w = (r.q || 0) + (r.im || 0), im = r.im || 0;
+        if (r.me && mine.w > w) { w = mine.w; im = Math.max(im, mine.im); }
+        return { n: String(r.n ?? ''), me: !!r.me, w, im };
+      }).sort((a, b) => b.w - a.w);
+    },
+    // 2.9.6 までに別枠 h へ入れた画像を合計 w に移す（動画は1本 940000 mWh なので余りが画像）。何度呼んでも同じ結果
+    foldImages(map) {
+      let changed = false;
+      for (const k in (map || {})) {
+        const d = map[k], i = d && d.h > 0 ? d.h % 940000 : 0;
+        if (!i) continue;
+        d.h -= i; d.w = (d.w || 0) + i; d.im = (d.im || 0) + i;
+        if ('lo' in d) { d.lo += Math.round(i * 200 / 1100); d.hi += Math.round(i * 4500 / 1100); }
+        changed = true;
+      }
+      return changed;
+    },
     co2FromWh(wh) { return wh * (GM.co2 / GM.wh); },
     waterFromWh(wh) { return wh * (GM.water / GM.wh); },
     optedIn(o) { return !!(o && Number(o.cv) >= 1); },
@@ -178,6 +214,7 @@
         return {
           c: local.c || 0,
           w: local.w || 0,
+          im: local.im || 0,
           lo: local.lo || 0,
           hi: local.hi || 0,
           h: local.h || 0,
@@ -193,9 +230,11 @@
       const c = Math.max(local.c || 0, (srv.c || 0) + unsentC);
       const w = Math.max(local.w || 0, (srv.w || 0) + unsentW);
       const h = Math.max(local.h || 0, (srv.h || 0) + unsentH);
+      const im = Math.min(w, Math.max(local.im || 0, (srv.im || 0) + (accToday?.im || 0) + (outToday?.im || 0)));
       return {
         c,
         w,
+        im,
         lo: local.lo || 0,
         hi: local.hi || 0,
         h,
@@ -210,7 +249,7 @@
       if (Array.isArray(sDays)) {
         for (const d of sDays) if (d && d.d) srvMap[d.d] = d;
       }
-      let c = 0, w = 0, lo = 0, hi = 0, h = 0, modelUnk = 0;
+      let c = 0, w = 0, im = 0, lo = 0, hi = 0, h = 0, modelUnk = 0;
       for (let i = 0; i < 7; i++) {
         const dayKey = GM.jstDay(i);
         const d = ed[dayKey];
@@ -222,6 +261,7 @@
         const unsentH = (accD?.h || 0) + (outD?.h || 0);
         c += Math.max(d?.c || 0, (srv?.c || 0) + unsentC);
         w += Math.max(d?.w || 0, (srv?.w || 0) + unsentW);
+        im += Math.max(d?.im || 0, (srv?.im || 0) + (accD?.im || 0) + (outD?.im || 0));
         h += Math.max(d?.h || 0, (srv?.h || 0) + unsentH);
         if (d) {
           lo += d.lo || 0;
@@ -229,7 +269,7 @@
           modelUnk += Math.max(0, (Array.isArray(d.qm) ? (d.qm[0] || 0) : 0) - (d.man || 0)); // 手動記録はモデル不明に数えない
         }
       }
-      return { c, w, lo, hi, h, modelUnk, modelUnkRate: c > 0 ? modelUnk / c : 0 };
+      return { c, w, im, lo, hi, h, modelUnk, modelUnkRate: c > 0 ? modelUnk / c : 0 };
     },
     pendingCount(o) {
       if (!o) return 0;
@@ -633,12 +673,13 @@
     });
   }
 
-  function emptyEd() { return { c: 0, w: 0, lo: 0, hi: 0, h: 0, man: 0, qm: [0, 0, 0, 0] }; }
-  function emptyAcc(now) { return { c: 0, w: 0, h: 0, man: 0, qm: [0, 0, 0, 0], firstAt: now }; }
+  function emptyEd() { return { c: 0, w: 0, im: 0, lo: 0, hi: 0, h: 0, man: 0, qm: [0, 0, 0, 0] }; }
+  function emptyAcc(now) { return { c: 0, w: 0, im: 0, h: 0, man: 0, qm: [0, 0, 0, 0], firstAt: now }; }
 
   function addEstToBucket(b, est) {
     b.c += 1;
     b.w += est.w;
+    b.im = (b.im || 0) + (est.im || 0);
     if ('lo' in b) { b.lo += est.lo; b.hi += est.hi; }
     b.h += est.h;
     if (est.qm & GE.Q.MANUAL) b.man += 1;
@@ -650,6 +691,7 @@
 
   function applyDeltaToBucket(b, oldEst, newEst) {
     b.w = Math.max(0, (b.w || 0) + (newEst.w - oldEst.w));
+    b.im = Math.max(0, (b.im || 0) + ((newEst.im || 0) - (oldEst.im || 0)));
     if ('lo' in b) {
       b.lo = Math.max(0, (b.lo || 0) + (newEst.lo - oldEst.lo));
       b.hi = Math.max(0, (b.hi || 0) + (newEst.hi - oldEst.hi));
@@ -709,12 +751,13 @@
       if (!cur || !(cur.c > 0 || cur.h > 0)) { delete acc[d]; continue; }
       const takeC = Math.min(MAX_DAY_C, Math.floor(cur.c));
       const takeW = Math.min(takeC * GE.W_MAX, Math.max(0, Math.round(cur.w || 0)));
+      const takeIm = Math.min(takeW, Math.max(0, Math.round(cur.im || 0)));
       const takeH = Math.min(MAX_DAY_H, Math.max(0, Math.round(cur.h || 0)));
       const takeMan = Math.min(takeC, Math.max(0, Math.floor(cur.man || 0)));
       const qArr = Array.isArray(cur.qm) ? cur.qm : [0, 0, 0, 0];
       const takeQm = [0, 1, 2, 3].map(i => Math.min(takeC, Math.max(0, Math.floor(qArr[i] || 0))));
 
-      batchDays.push({ d, c: takeC, w: takeW, h: takeH, man: takeMan, qm: takeQm });
+      batchDays.push({ d, c: takeC, w: takeW, im: takeIm, h: takeH, man: takeMan, qm: takeQm });
 
       const remC = cur.c - takeC;
       const remH = Math.max(0, (cur.h || 0) - takeH);
@@ -724,6 +767,7 @@
         acc[d] = {
           c: Math.max(0, remC),
           w: remC > 0 ? Math.max(0, (cur.w || 0) - takeW) : 0, // c=0 の繰り越しは h のみ（w は c 上限に収まらない）
+          im: remC > 0 ? Math.max(0, (cur.im || 0) - takeIm) : 0,
           h: Math.max(0, (cur.h || 0) - takeH),
           man: Math.max(0, (cur.man || 0) - takeMan),
           qm: [0, 1, 2, 3].map(i => Math.max(0, (qArr[i] || 0) - takeQm[i])),
@@ -1438,7 +1482,7 @@
       const acc = sameAccount ? (o.acc || {}) : {};
       if (firstLink && !isV1 && curEd && curEd.c > 0 && curEd.c <= 50) {
         acc[GM.jstDay(0)] = {
-          c: curEd.c, w: curEd.w, h: curEd.h || 0, man: curEd.man || 0,
+          c: curEd.c, w: curEd.w, im: curEd.im || 0, h: curEd.h || 0, man: curEd.man || 0,
           qm: Array.isArray(curEd.qm) ? [...curEd.qm] : [0, 0, 0, 0], firstAt: Date.now()
         };
       }
@@ -1874,6 +1918,11 @@
   .warn{border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:11.5px;line-height:1.5;color:var(--sub)}
   .err{border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:12px;line-height:1.5}
   .okmsg{border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:12px;line-height:1.5;color:var(--leaf)}
+  .parts{font-size:13px;font-weight:600;margin-top:4px}
+  .every{display:grid;gap:8px}
+  .ev-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .ev-top b{overflow-wrap:anywhere}
+  .ev-top strong{font-size:16px;white-space:nowrap}
   .heavy{background:var(--card);border-radius:12px;padding:7px 10px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums}
   /* 今のモード見出し＋対数ゲージ */
   .mode-head{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;line-height:1.4}
@@ -1987,7 +2036,8 @@
         <div class="today-line"><b data-f="tWh">0</b> Wh<span class="muted" data-f="tCnt"></span></div>
         <div class="rangebar" data-f="rangeBar" hidden><i data-f="rangeSeg"></i><b data-f="rangeDot"></b></div>
         <span class="muted" data-f="tRange" hidden></span>
-        <div class="heavy" data-f="tHeavy" hidden><span>画像・動画（別枠）</span><span data-f="tHeavyVal"></span></div>
+        <div class="parts" data-f="tParts" hidden></div>
+        <div class="heavy" data-f="tHeavy" hidden><span>動画（別枠・合計に入れません）</span><span data-f="tHeavyVal"></span></div>
         <div class="actions">
           <button type="button" class="btn sm" data-f="btnPlus">＋1回 手動で記録</button>
         </div>
@@ -2038,6 +2088,10 @@
         </div>
       </div>
 
+      <div class="sec" data-f="everySec" hidden>
+        <p class="sec-h">みんなの電力（直近7日）</p>
+        <div class="every" data-f="everyList"></div>
+      </div>
       <div class="sec" data-f="teamGoalSec" hidden>
         <div class="kv"><p class="sec-h" data-f="teamGoalTitle">チーム目標 −10%</p><strong data-f="teamGoalNow"></strong></div>
         <div class="bar"><i data-f="teamGoalBar"></i></div>
@@ -2835,11 +2889,6 @@
     f('tRange').textContent = `${GE.sig2(loMwh)}〜${GE.sig2(hiMwh)} Wh の幅（この端末計測分）`;
   };
   // 幅が10倍を超えたら有効数字1桁（設計書§3）
-  const todayWhText = (wMwh, loMwh, hiMwh) => {
-    if (!(wMwh > 0)) return '0';
-    if (loMwh > 0 && hiMwh / loMwh >= 10) return '約' + Number((wMwh / 1000).toPrecision(1)).toLocaleString('ja-JP');
-    return '約' + GE.sig2(wMwh);
-  };
 
   function drawE1() {
     updateCurrentMode();
@@ -2866,7 +2915,7 @@
     f('optInLink').hidden = true;
     f('optOutLink').hidden = false;
 
-    f('tWh').textContent = todayWhText(td.w, td.lo, td.hi);
+    f('tWh').textContent = td.c > 0 ? '約' + GM.parts(td.w, td.im).total : '0';
     f('tCnt').textContent = `・${td.c}回`;
     drawRangeBar(td.w, td.lo, td.hi);
 
@@ -2874,7 +2923,20 @@
     f('avgMultNote').textContent = avgMult > 0
       ? `今日の平均倍率: 軽い質問の約${multNum(avgMult)}倍（1回あたり）` : '';
 
+    f('tParts').hidden = td.c === 0;
+    f('tParts').textContent = GM.partsText(td.w, td.im);
     f('tHeavy').hidden = !(td.h > 0);
+    const everyRows = GM.everyone(o);
+    f('everySec').hidden = !everyRows;
+    if (everyRows) {
+      const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+      f('everyList').replaceChildren(...everyRows.map((r, i) => {
+        const p = GM.parts(r.w, r.im), row = mk('div'), top = mk('div', 'ev-top');
+        top.append(mk('b', '', `${i + 1}. ${r.n}${r.me ? '（あなた）' : ''}`), mk('strong', '', p.total + ' Wh'));
+        row.append(top, mk('span', 'muted', `質問 ${p.q} Wh ＋ 画像 ${p.img} Wh`));
+        return row;
+      }));
+    }
     f('tHeavyVal').textContent = td.h > 0 ? `約${GE.sig2(td.h)} Wh` : '';
     // 警告は「今のモードが不明」のときだけ（過去の記録は「くわしく」へ。設計書§5）
     f('modelWarn').hidden = modeKnown;
@@ -2968,6 +3030,8 @@
     drawRangeBar(0, 0, 0);
     f('avgMultNote').hidden = true;
     f('tHeavy').hidden = true;
+    f('tParts').hidden = true;
+    f('everySec').hidden = true;
     f('modelWarn').hidden = true;
     f('modelUnkNote').hidden = true;
     f('teamGoalSec').hidden = true;
@@ -3102,6 +3166,9 @@
   document.documentElement.append(host);
 
   loadSecure().then(() => {
+    const old = db.get(['ed', 'acc']);
+    const a = GM.foldImages(old.ed), b = GM.foldImages(old.acc);
+    if (a || b) db.set({ ...(old.ed ? { ed: old.ed } : {}), ...(old.acc ? { acc: old.acc } : {}) });
     o = readAll();
     draw();
     ensureWatcher();
