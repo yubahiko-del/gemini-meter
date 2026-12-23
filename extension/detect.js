@@ -136,6 +136,19 @@ var GM_DETECT = {
     return GM_DETECT.parseModelAndThink(label, extra);
   },
 
+  // 画像を作っている途中か（2026-12-23 実機確認: 生成中は image-gen-wait-time-starter や、
+  // 読み込み前の generated-image / single-image、luma-veil-active が回答の中にある）。
+  // 文字だけ先に出て止まって見えても、画像が出るまでは「回答が終わった」としない。
+  imageGenPending(respEl) {
+    if (!respEl || !respEl.querySelector) return false;
+    if (respEl.querySelector('image-gen-wait-time-starter, .luma-veil-active')) return true;
+    for (const el of respEl.querySelectorAll('generated-image, single-image')) {
+      const imgs = el.querySelectorAll ? el.querySelectorAll('img') : [];
+      if (!imgs.length) return true;
+      for (const im of imgs) { if (!(im.complete && im.naturalWidth > 0)) return true; }
+    }
+    return false;
+  },
   // 回答要素から文字数（本文保持なし）・思考要素・生成画像（枚数・寸法）・動画（本数・秒数）を抽出
   inspectResponse(respEl, ge) {
     const est = ge || (typeof GE !== 'undefined' ? GE : null);
@@ -279,6 +292,7 @@ function watchGemini(onAsk, opts) {
       if (info.hasThought && (initThink === 'unk' || initThink === 'off')) {
         payload.think = 'std';
       }
+      try { if (typeof GM !== 'undefined' && GM.diag) GM.diag('検知', '回答おわり 画像' + payload.images + '枚' + (partial ? '（途中で打ち切り）' : '')); } catch { /* 調査用 */ }
       try { onDone2(eid, payload); } finally { endGen(partial); }
     };
 
@@ -324,6 +338,7 @@ function watchGemini(onAsk, opts) {
           lastSig = sig;
           stableSec = 0;
         }
+        if (GM_DETECT.imageGenPending(target)) stableSec = 0;   // 画像がまだ出ていない
         if (stableSec >= 3 && !stopping) {
           finish(false);
           return;
