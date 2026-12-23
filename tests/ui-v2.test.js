@@ -115,6 +115,42 @@ describe('UI再設計v2', () => {
     }
   });
 
+  it('content.js: 拡張機能を更新したら、止まった前の版を片付けて新しい版が起動する（2026-12-23 不具合修正）', async () => {
+    const contentCode = fs.readFileSync(path.resolve(__dirname, '../extension/content.js'), 'utf8');
+    const node = () => ({ hidden: false, textContent: '', innerHTML: '', style: {}, dataset: {},
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, setAttribute() {}, focus() {}, addEventListener() {} });
+    const shadowRoot = { innerHTML: '', activeElement: null, querySelector: () => node() };
+    let removed = 0, watches = 0, stops = 0;
+    const sandbox = {
+      window: {}, GM, GE, GM_DETECT, homeOf, phoneWords, homeRange,
+      watchGemini: () => { watches++; const s = () => { stops++; }; s.stopOutputWatchers = () => {}; return s; },
+      document: {
+        activeElement: null, hidden: false, getElementById: () => null,
+        createElement: () => ({ id: '', style: { cssText: '', display: '' }, attachShadow: () => shadowRoot, remove() { removed++; } }),
+        querySelector: () => null, querySelectorAll: () => [],
+        documentElement: { append() {} }, addEventListener() {}, removeEventListener() {}
+      },
+      chrome: {
+        storage: { local: { async get() { return { cv: 1 }; } }, onChanged: { addListener() {} } },
+        runtime: { id: 'test-ext', async sendMessage() { return {}; } }
+      },
+      setInterval: () => 1, clearInterval: () => {}, setTimeout: () => 1, clearTimeout: () => {},
+      Date, Math, Number, String, Array, Object, Error, Boolean, Promise, Set, Map
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(contentCode, sandbox);
+    assert.equal(watches, 1);
+    // 前の版がまだ生きているあいだは、二重に起動しない
+    vm.runInContext(contentCode, sandbox);
+    assert.equal(watches, 1, '生きている版があれば起動しない');
+    // 拡張機能を更新すると前の版は止まる（runtime.id が消える）。新しい版は前の版を片付けて起動する
+    sandbox.chrome.runtime.id = undefined;
+    vm.runInContext(contentCode, sandbox);
+    assert.equal(watches, 2, '更新後は新しい版が起動する');
+    assert.equal(stops, 1, '前の版の監視を止める');
+    assert.equal(removed, 1, '前の版の表示を消す');
+  });
+
   it('content.js: e1でdrawE1が例外なく描画され、文言がv2仕様になる', async () => {
     const contentCode = fs.readFileSync(path.resolve(__dirname, '../extension/content.js'), 'utf8');
     const today = GM.jstDay(0);
@@ -344,7 +380,7 @@ describe('UI再設計v2', () => {
     assert.equal(gustOf(userscript), gustOf(content), 'gustFrame一致');
     // バージョン上げ（§7-7、原因Aの再発防止）
     const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../extension/manifest.json'), 'utf8'));
-    assert.equal(manifest.version, '2.9.2');
+    assert.equal(manifest.version, '2.9.3');
     assert.match(userscript, /^\/\/ @version\s+2\.10\.2$/m);
     assert.doesNotMatch(content, /今日の推定|軽いモードに戻す|\.logo\.leaf/);
     assert.match(content, /location\.reload\(\)/);
