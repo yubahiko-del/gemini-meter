@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini電力メーター
 // @namespace    https://gemini.google.com/
-// @version      2.10.2
+// @version      2.10.3
 // @description  Geminiに質問するたびに消費電力の推定値を自動で記録します。質問の本文は保存も送信もしません。
 // @match        https://gemini.google.com/*
 // @run-at       document-idle
@@ -16,7 +16,7 @@
 (function (US) {
   'use strict';
 
-  const CLIENT_VERSION = '2.10.2-ios';
+  const CLIENT_VERSION = '2.10.3-ios';
   const STORAGE_KEY = 'gemini_power_meter_v2';
   const BASE_MWH = 241; // Flash・思考なし・入力60字・出力500字の e1 代表値（0.24Wh 基準）
 
@@ -539,6 +539,19 @@
       return GM_DETECT.parseModelAndThink(label, extra);
     },
 
+    // 画像を作っている途中か（2026-12-23 実機確認: 生成中は image-gen-wait-time-starter や、
+    // 読み込み前の generated-image / single-image、luma-veil-active が回答の中にある）。
+    // 文字だけ先に出て止まって見えても、画像が出るまでは「回答が終わった」としない。
+    imageGenPending(respEl) {
+      if (!respEl || !respEl.querySelector) return false;
+      if (respEl.querySelector('image-gen-wait-time-starter, .luma-veil-active')) return true;
+      for (const el of respEl.querySelectorAll('generated-image, single-image')) {
+        const imgs = el.querySelectorAll ? el.querySelectorAll('img') : [];
+        if (!imgs.length) return true;
+        for (const im of imgs) { if (!(im.complete && im.naturalWidth > 0)) return true; }
+      }
+      return false;
+    },
     inspectResponse(respEl, ge) {
       const est = ge || GE;
       if (!respEl || !est) return { outChars: null, images: 0, imageDims: [], videos: 0, videoSec: null, hasThought: false };
@@ -1611,6 +1624,7 @@
             lastSig = sig;
             stableSec = 0;
           }
+          if (GM_DETECT.imageGenPending(target)) stableSec = 0;   // 画像がまだ出ていない（2026-12-23）
           if (stableSec >= 3 && !stopping) {
             finish(false);
             return;
