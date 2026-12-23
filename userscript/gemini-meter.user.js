@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini電力メーター
 // @namespace    https://gemini.google.com/
-// @version      2.10.4
+// @version      2.10.5
 // @description  Geminiに質問するたびに消費電力の推定値を自動で記録します。質問の本文は保存も送信もしません。
 // @match        https://gemini.google.com/*
 // @run-at       document-idle
@@ -16,7 +16,7 @@
 (function (US) {
   'use strict';
 
-  const CLIENT_VERSION = '2.10.4-ios';
+  const CLIENT_VERSION = '2.10.5-ios';
   const STORAGE_KEY = 'gemini_power_meter_v2';
   const BASE_MWH = 241; // Flash・思考なし・入力60字・出力500字の e1 代表値（0.24Wh 基準）
 
@@ -1675,16 +1675,20 @@
           }
         }
 
-        if (Date.now() - startMs >= maxMs) {
+        // 画像を作っている途中なら、時間がかかっても最長10分までは待つ
+        const limit = target && GM_DETECT.imageGenPending(target) ? Math.max(maxMs, 600000) : maxMs;
+        if (Date.now() - startMs >= limit) {
           finish(true);
         }
       }, 1000);
     }
 
     let g = null, weak = 0;
+    let late = null; // 先に数えた質問。遅れて画面に出たとき二重に数えないための控え
 
     const arm = (strong, captureInput) => {
       if (!strong && g && g.strong && Date.now() - g.t < 5000) return;
+      if (!strong && late && Date.now() - late.t < 60000 && count('user-query') <= late.u) return;
       clearTimeout(weak); weak = 0;
       const had = filled();
       let feat = null;
@@ -1706,12 +1710,18 @@
       const me = g = { ...now(), strong, t: Date.now(), had, feat };
       if (strong) {
         setTimeout(() => {
-          if (g === me && me.had && !filled() && !count('user-query')) hit('backup');
+          if (g === me && me.had && !filled()) hitLate();
         }, 5000);
       }
       check();
     };
 
+    // 質問の表示を待たずに数え、回答の監視も始める（2026-12-23: 以前は0.24 Wh固定で終わり、あとから出る画像を数えもらしていた）
+    const hitLate = () => {
+      const u = g.u;
+      hit(isOptedIn() && g.feat ? 'late' : 'backup');
+      late = { u, t: Date.now() };
+    };
     const hit = how => {
       const snap = g;
       g = null; clearTimeout(weak); weak = 0;
