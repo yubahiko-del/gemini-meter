@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini電力メーター
 // @namespace    https://gemini.google.com/
-// @version      2.10.6
+// @version      2.10.7
 // @description  Geminiに質問するたびに消費電力の推定値を自動で記録します。質問の本文は保存も送信もしません。
 // @match        https://gemini.google.com/*
 // @run-at       document-idle
@@ -16,7 +16,7 @@
 (function (US) {
   'use strict';
 
-  const CLIENT_VERSION = '2.10.6-ios';
+  const CLIENT_VERSION = '2.10.7-ios';
   const STORAGE_KEY = 'gemini_power_meter_v2';
   const BASE_MWH = 241; // Flash・思考なし・入力60字・出力500字の e1 代表値（0.24Wh 基準）
 
@@ -1794,7 +1794,7 @@
         return;
       }
       if (t.closest('[data-test-id="regenerate-option"]')) { arm(true, false); return; }
-      if (t.closest('a[href], nav, [data-test-id="conversation"], bard-sidenav, side-navigation-v2, .ql-editor')) {
+      if (t.closest('a[href], nav, [data-test-id="conversation"], mat-sidenav, side-navigation-content, .ql-editor')) {
         if (g && !g.strong) g = null;
         return;
       }
