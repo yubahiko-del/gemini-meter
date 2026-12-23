@@ -208,7 +208,7 @@ check('buildSealedBatch() が apps-script/Code.gs validateBatch_ の制約を満
 
 // 7. 設計（design-userscript-claude.md / design-userscript-swarm.md）準拠の確認
 check('メタデータ: @inject-into content / @noframes / GM @grant 4件 / version 2.7.0', () => {
-  assert.match(usSource, /^\/\/ @version\s+2\.10\.1$/m);
+  assert.match(usSource, /^\/\/ @version\s+2\.10\.2$/m);
   assert.match(usSource, /^\/\/ @inject-into\s+content$/m);
   assert.match(usSource, /^\/\/ @noframes$/m);
   for (const g of ['GM.getValue', 'GM.setValue', 'GM.deleteValue', 'GM.xmlHttpRequest']) {
