@@ -149,6 +149,43 @@ var GM_DETECT = {
     }
     return false;
   },
+  // 部品の名前に頼らない調べ方（2026-12-23: user-query も model-response も generated-image も無い画面の人がいた）。
+  // 画面全体から、大きい画像の要素と文字数だけを数える。横のメニュー・入力欄・このメーターは除く。文章は保持しない。
+  // side-navigation-v2 は会話の全体を包んでいる（2026-12-23 実機確認）ので、入力欄を含む部品はメニューとみなさない
+  MENU: 'nav, [role="navigation"], mat-sidenav, bard-sidenav, side-navigation-v2',
+  SKIP: 'script, style, noscript, template, rich-textarea, input-area-v2, input-container, [contenteditable="true"], textarea, #gemini-power-meter',
+  scan(doc, est) {
+    const r = { imgs: [], ja: 0, other: 0, tags: new Set(), shadow: 0, frames: 0 };
+    const shadowOf = el => { try { return (typeof chrome !== 'undefined' && chrome.dom?.openOrClosedShadowRoot) ? chrome.dom.openOrClosedShadowRoot(el) : el.shadowRoot; } catch { return el.shadowRoot || null; } };
+    const walk = (n, depth) => {
+      for (let c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) { const k = est.countChars(c.data); r.ja += k.ja; r.other += k.other; continue; }
+        if (c.nodeType !== 1 || (c.matches && c.matches(GM_DETECT.SKIP))) continue;
+        if (c.matches && c.matches(GM_DETECT.MENU) && !c.querySelector('[contenteditable="true"], textarea')) continue;
+        const tag = c.localName;
+        if (tag === 'img') {
+          const b = c.getBoundingClientRect();
+          if (b.width >= 250 && b.height >= 200 && (!c.complete || c.naturalWidth === 0 || c.naturalWidth >= 400)) r.imgs.push(c);
+          continue;
+        }
+        if (tag.includes('-')) r.tags.add(tag);
+        if (depth > 200) continue;
+        const sh = tag.includes('-') || tag === 'div' ? shadowOf(c) : null;
+        if (sh) { r.shadow++; walk(sh, depth + 1); }
+        if (tag === 'iframe') { try { if (c.contentDocument?.body) { r.frames++; walk(c.contentDocument.body, depth + 1); } } catch { /* 別サイトの枠は見ない */ } continue; }
+        walk(c, depth + 1);
+      }
+    };
+    if (doc && doc.body && doc.body.firstChild) walk(doc.body, 0);
+    return r;
+  },
+  // 調査用: 画像のまわりの部品名だけ（文章・URLは含まない）
+  trail(el) {
+    const a = [];
+    for (let e = el; e && a.length < 9; e = e.parentElement || (e.getRootNode && e.getRootNode().host)) a.push(e.localName + (e.classList && e.classList[0] ? '.' + String(e.classList[0]).slice(0, 24) : ''));
+    return a.join('<');
+  },
+
   // 回答要素から文字数（本文保持なし）・思考要素・生成画像（枚数・寸法）・動画（本数・秒数）を抽出
   inspectResponse(respEl, ge) {
     const est = ge || (typeof GE !== 'undefined' ? GE : null);
@@ -257,8 +294,10 @@ function watchGemini(onAsk, opts) {
     activeWatchers.clear();
   };
 
-  function startOutputWatch(eid, preM, basePath, initThink) {
+  function startOutputWatch(eid, preM, basePath, initThink, base, inChars) {
     if (!onDone2 || typeof GE === 'undefined' || !isOptedIn()) return;
+    // 部品名に頼らない監視が前の質問で続いていたら、次の質問の画像を取り込まないよう先に終える
+    for (const w of [...activeWatchers]) if (w.closeGeneric) w.closeGeneric();
     const startMs = Date.now();
     const maxMs = initThink === 'research' ? 600000 : 180000;
     const baseConvMatch = /\/(app|gem\/[^/]+)\/(\w+)/.exec(basePath);
@@ -276,6 +315,31 @@ function watchGemini(onAsk, opts) {
       return [...document.querySelectorAll(GM_DETECT.IMAGE_SELECTORS)].filter(im => !seenImgs.has(im) &&
         (!lastQ || !lastQ.compareDocumentPosition || (lastQ.compareDocumentPosition(im) & 4)) &&
         !(im.closest && im.closest('button:not(.image-button), .avatar, [class*="icon"]')));
+    };
+
+    // 部品の名前が見つからない画面用（GM_DETECT.scan）
+    let gSig = '', gStill = 0, gImg = 0, gImgStill = 0, gSent = false, gTold = false;
+    const generic = () => {
+      const s = GM_DETECT.scan(document, GE);
+      const imgs = s.imgs.filter(im => !base.imgs.has(im));
+      const ic = inChars || { ja: 0, other: 0 };
+      const ja = Math.max(0, s.ja - base.ja - ic.ja), other = Math.max(0, s.other - base.other - ic.other);
+      const info = { outChars: ja + other > 0 ? { ja: Math.min(ja, 1e5), other: Math.min(other, 1e5) } : (imgs.length ? { ja: 0, other: 0 } : null), images: imgs.length, imageDims: [], videos: 0, videoSec: null, hasThought: false };
+      if (!gTold && (ticks === 20 || imgs.length)) {
+        gTold = true;
+        const names = [...s.tags].join(' ');
+        for (let i = 0; i < names.length && i < 540; i += 108) dg('部品名 ' + names.slice(i, i + 108));
+        dg('枠の中' + s.shadow + '・' + s.frames + ' 大きい画像' + s.imgs.length + ' うち新しい' + imgs.length);
+        if (imgs[0]) dg('画像 ' + GM_DETECT.trail(imgs[0]));
+      }
+      if (info.outChars || info.images) lastInfo = info;
+      return info;
+    };
+    // 途中の値を先に送り、監視は続ける（文字のあとから画像が出ることがあるため）
+    const sendSoFar = () => {
+      gSent = true;
+      dg('文字まで数えた。画像が出ないか、しばらく見ています');
+      try { onDone2(eid, { ...lastInfo, genMs: Date.now() - startMs, partial: false, more: true }); } finally { endGen(false); }
     };
 
     let ended = false;
@@ -307,6 +371,7 @@ function watchGemini(onAsk, opts) {
     };
 
     const stopWatch = () => { clearInterval(iv); endGen(true); };
+    if (base) stopWatch.closeGeneric = () => { if (gSent) finish(false); };
     activeWatchers.add(stopWatch);
 
     const iv = setInterval(() => {
@@ -340,7 +405,7 @@ function watchGemini(onAsk, opts) {
         // 回答の部品が見つからなくても、質問のあとに新しい画像が出ていれば、それを回答とみなす
         const fresh = freshImages();
         if (!target && fresh.length) target = (fresh[0].closest && fresh[0].closest('model-response, generated-image, .generated-image')) || fresh[0].parentElement;
-        if (++ticks % 20 === 0) {
+        if (++ticks % 20 === 0 && !gSent) {
           dg('待っています ' + ticks + '秒 質問' + count('user-query') + ' 回答' + resps.length + '(前' + preM + ') 停止ボタン' + (stopping ? 'あり' : 'なし') +
             ' 作成中' + (GM_DETECT.imageGenPending(target) ? 'あり' : 'なし') + ' 新しい画像' + fresh.length + ' 生成画像の部品' + count('generated-image, single-image'));
         }
@@ -370,10 +435,21 @@ function watchGemini(onAsk, opts) {
           }
         }
 
+        if (!target && base && ticks >= 2 && !count('user-query') && !resps.length) {
+          const info = generic();
+          if (info.images > 0 && info.images === gImg) gImgStill++;
+          else { gImg = info.images; gImgStill = 0; }
+          if (gImg > 0 && gImgStill >= 6) { finish(false); return; }
+          const sig = info.outChars ? info.outChars.ja + ':' + info.outChars.other : '';
+          if (sig && sig === gSig && !stopping) gStill++;
+          else { gSig = sig; gStill = 0; }
+          if (!gSent && !gImg && gStill >= 5) sendSoFar();
+        }
+
         // 画像を作っている途中なら、時間がかかっても最長10分までは待つ
         const limit = target && GM_DETECT.imageGenPending(target) ? Math.max(maxMs, 600000) : maxMs;
         if (Date.now() - startMs >= limit) {
-          finish(true);
+          finish(!gSent);
         }
       } catch (e) {
         // 1回の失敗で監視を止めない。続くときは、それまでに分かった分で終える
@@ -407,7 +483,12 @@ function watchGemini(onAsk, opts) {
       }
       feat = { model: mt.model, think: mt.think, inChars, files };
     }
-    const me = g = { ...now(), strong, t: Date.now(), had, feat };
+    // 質問の部品が1つも無いときは、名前に頼らない数え方のために、送る前の画像と文字数を控える
+    let base = null;
+    if (feat && strong && !count('user-query')) {
+      try { const s = GM_DETECT.scan(document, GE); base = { imgs: new Set(s.imgs), ja: s.ja, other: s.other }; } catch (e) { dg('控えのエラー ' + (e && e.message)); }
+    }
+    const me = g = { ...now(), strong, t: Date.now(), had, feat, base };
     if (strong) setTimeout(() => { // 送信されて入力欄は空になったのに、質問がまだ画面に出ないとき（通信が遅い・部品名が変わった）
       if (g === me && me.had && !filled()) hitLate();
     }, 5000);
@@ -440,7 +521,7 @@ function watchGemini(onAsk, opts) {
       onAsk2(eid, how, f);
       if (onGenStart) onGenStart(eid, { model: f.model, think: f.think, backup: isBackup });
       if (!isBackup) {
-        startOutputWatch(eid, snap ? snap.m : count('model-response'), snap ? snap.path : location.pathname, f.think);
+        startOutputWatch(eid, snap ? snap.m : count('model-response'), snap ? snap.path : location.pathname, f.think, snap && snap.base, f.inChars);
       } else if (onGenEnd) {
         onGenEnd(eid, { partial: false, backup: true });
       }
@@ -482,7 +563,7 @@ function watchGemini(onAsk, opts) {
       return;
     }
     if (t.closest('[data-test-id="regenerate-option"]')) { arm(true, false); return; }
-    if (t.closest('a[href], nav, [data-test-id="conversation"], bard-sidenav, side-navigation-v2, .ql-editor')) {
+    if (t.closest('a[href], nav, [data-test-id="conversation"], mat-sidenav, side-navigation-content, .ql-editor')) {
       if (g && !g.strong) g = null;
       return;
     }

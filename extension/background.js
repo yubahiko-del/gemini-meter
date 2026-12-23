@@ -233,9 +233,13 @@ async function handleDone2(m) {
       applyDeltaToBucket(acc[entry.d], entry.est, finalEst);
     }
 
-    delete ev[m.eid];
-    const lastDone = { eid: m.eid, w: finalEst.w, partial: !!fin.partial, t: Date.now() };
-    await db.set({ ev, ed, acc, last: Date.now(), lastDone });
+    // more: 文字まで数えたが、画像があとから出るかもしれない。控えを残し、次の done2 では増えた分だけを足す
+    const added = finalEst.w - (entry.shown || 0);
+    if (fin.more) ev[m.eid] = { ...entry, est: finalEst, shown: finalEst.w };
+    else delete ev[m.eid];
+    const out = { ev, ed, acc, last: Date.now() };
+    if (added > 0) out.lastDone = { eid: m.eid, w: added, partial: !!fin.partial, t: Date.now() };
+    await db.set(out);
     await badge();
   });
 }
