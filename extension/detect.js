@@ -210,8 +210,12 @@ function watchGemini(onAsk, opts) {
 
   const count = s => document.querySelectorAll(s).length;
   const now = () => ({ u: count('user-query'), m: count('model-response'), path: location.pathname });
-  const editor = () => document.querySelector('rich-textarea .ql-editor[contenteditable="true"], .ql-editor[contenteditable="true"]');
-  const filled = () => { const e = editor(); return !!e && e.textContent.trim() !== ''; };
+  // 入力欄。Geminiは人によって画面のつくりが違うことがあるので、いくつかの形を順に探す（2026-12-23）
+  const EDITOR_SEL = 'rich-textarea .ql-editor[contenteditable="true"], .ql-editor[contenteditable="true"], rich-textarea [contenteditable="true"], input-area-v2 [contenteditable="true"], [contenteditable="true"][role="textbox"], rich-textarea textarea, input-area-v2 textarea';
+  const editor = () => document.querySelector(EDITOR_SEL);
+  const inEditor = t => !!(t && t.closest && (t.closest('.ql-editor') || t.closest(EDITOR_SEL + ', rich-textarea')));
+  const editorText = e => (e && (typeof e.value === 'string' ? e.value : e.textContent)) || '';
+  const filled = () => editorText(editor()).trim() !== '';
   const makeEid = () => (typeof crypto !== 'undefined' && crypto.randomUUID)
     ? crypto.randomUUID()
     : 'e-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
@@ -347,7 +351,7 @@ function watchGemini(onAsk, opts) {
       if (captureInput) {
         const e = editor();
         if (e && had) {
-          inChars = GE.countChars(e.textContent || '');
+          inChars = GE.countChars(editorText(e));
         } else if (files > 0) {
           inChars = { ja: 0, other: 0 };
         }
@@ -407,8 +411,8 @@ function watchGemini(onAsk, opts) {
   }
 
   const key = e => {
-    if (e.key === 'Enter' && e.target.closest?.('.ql-editor')) dg('Enter shift=' + e.shiftKey + ' 変換中=' + (e.isComposing || e.keyCode === 229) + ' 入力あり=' + filled());
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && e.target.closest?.('.ql-editor') && filled()) {
+    if (e.key === 'Enter' && inEditor(e.target)) dg('Enter shift=' + e.shiftKey + ' 変換中=' + (e.isComposing || e.keyCode === 229) + ' 入力あり=' + filled());
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && inEditor(e.target) && filled()) {
       arm(true, true);
     }
   };
@@ -417,7 +421,9 @@ function watchGemini(onAsk, opts) {
     const t = e.target; if (!t.closest) return;
     if (t.closest('.send-button, [data-test-id="send-button-container"]')) {
       dg('送信ボタン 入力あり=' + filled());
-      if (filled() || count(GM_DETECT.FILE_SELECTORS)) arm(true, true);
+      // 送信ボタンは入力があるときだけ押せる。入力欄を見つけられない画面でも数えられるよう、押されたら待ち受ける
+      // （本当に送られなければ8秒で取りやめるので、余分には数えない）
+      arm(true, true);
       return;
     }
     if (t.closest('[data-test-id="regenerate-option"]')) { arm(true, false); return; }
