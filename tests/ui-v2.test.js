@@ -115,6 +115,21 @@ describe('UI再設計v2', () => {
     }
   });
 
+  it('内訳: 質問＋画像＝合計が表示上も合い、2.9.6までの別枠の画像は合計へ移る', () => {
+    for (const [w, im] of [[1144, 1100], [1149, 1104], [7, 0], [20000, 8800], [3335, 1115]]) {
+      const p = GM.parts(w, im);
+      assert.equal(Math.round(p.q * 100) + Math.round(p.img * 100), Math.round(p.total.replace(/,/g, '') * 100));
+    }
+    assert.equal(GM.partsText(1144, 1100), '質問 0.04 Wh ＋ 画像 1.10 Wh ＝ 合計 1.14 Wh');
+    const ed = { x: { c: 1, w: 44, lo: 21, hi: 19355, h: 941100 } };
+    assert.equal(GM.foldImages(ed), true);
+    assert.deepEqual([ed.x.w, ed.x.im, ed.x.h], [1144, 1100, 940000]);
+    assert.equal(GM.foldImages(ed), false, '2回呼んでも二重に足さない');
+    const t = GM.jstDay(0);
+    const rows = GM.everyone({ me: {}, ed: { [t]: { c: 1, w: 1144, im: 1100 } }, state2: { week: [{ n: 'A', q: 500, im: 0 }, { n: 'B', q: 0, im: 0, me: true }] } });
+    assert.deepEqual(rows.map(r => [r.n, r.w, r.im]), [['B', 1144, 1100], ['A', 500, 0]]);
+  });
+
   it('content.js: 拡張機能を更新したら、止まった前の版を片付けて新しい版が起動する（2026-12-23 不具合修正）', async () => {
     const contentCode = fs.readFileSync(path.resolve(__dirname, '../extension/content.js'), 'utf8');
     const node = () => ({ hidden: false, textContent: '', innerHTML: '', style: {}, dataset: {},
@@ -380,8 +395,8 @@ describe('UI再設計v2', () => {
     assert.equal(gustOf(userscript), gustOf(content), 'gustFrame一致');
     // バージョン上げ（§7-7、原因Aの再発防止）
     const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../extension/manifest.json'), 'utf8'));
-    assert.equal(manifest.version, '2.9.6');
-    assert.match(userscript, /^\/\/ @version\s+2\.10\.3$/m);
+    assert.equal(manifest.version, '2.10.0');
+    assert.match(userscript, /^\/\/ @version\s+2\.10\.4$/m);
     assert.doesNotMatch(content, /今日の推定|軽いモードに戻す|\.logo\.leaf/);
     assert.match(content, /location\.reload\(\)/);
     // 注記は e1/v1・popup で同一文言

@@ -11,7 +11,6 @@ const CODE_GS = fs.readFileSync(path.resolve(__dirname, '../apps-script/Code.gs'
 function createGasEnv(initialDate = '2026-12-01') {
   const propsMap = new Map();
   const cacheMap = new Map();
-  const driveFiles = new Map();
   const logs = [];
   let nowMs = Date.parse(initialDate + 'T12:00:00+09:00');
   let uuidSeq = 1;
@@ -40,6 +39,7 @@ function createGasEnv(initialDate = '2026-12-01') {
         return {
           getProperty(k) { return propsMap.has(k) ? propsMap.get(k) : null; },
           setProperty(k, v) { propsMap.set(k, String(v)); },
+          setProperties(o) { for (const k in o) propsMap.set(k, String(o[k])); },
           deleteProperty(k) { propsMap.delete(k); },
           getProperties() { return Object.fromEntries(propsMap.entries()); }
         };
@@ -65,6 +65,7 @@ function createGasEnv(initialDate = '2026-12-01') {
         const hex = String(uuidSeq++).padStart(12, '0');
         return `00000000-0000-4000-8000-${hex}`;
       },
+      newBlob(s) { return { getBytes() { return Buffer.from(String(s)); } }; },
       formatDate(dt) { return formatJst(dt); },
       computeDigest(_alg, str) { return crypto.createHash('sha256').update(String(str)).digest(); },
       base64Encode(buf) { return Buffer.from(buf).toString('base64'); }
@@ -73,18 +74,6 @@ function createGasEnv(initialDate = '2026-12-01') {
       MimeType: { JSON: 'application/json' },
       createTextOutput(s) {
         return { text: s, setMimeType() { return this; } };
-      }
-    },
-    MimeType: { PLAIN_TEXT: 'text/plain' },
-    DriveApp: {
-      createFile(name, content) {
-        const id = 'file-' + (driveFiles.size + 1);
-        driveFiles.set(id, { id, name, content });
-        return { getId() { return id; } };
-      },
-      getFileById(id) {
-        const f = driveFiles.get(id);
-        return { getBlob() { return { getDataAsString() { return f.content; } }; } };
       }
     },
     Logger: { log(msg) { logs.push(String(msg)); } }
@@ -96,7 +85,7 @@ function createGasEnv(initialDate = '2026-12-01') {
   const post = (f, a) => JSON.parse(sandbox.doPost({ postData: { contents: JSON.stringify({ f, a }) } }).text);
   const makeBid = n => `11111111-1111-4111-8111-${String(n).padStart(12, '0')}`;
 
-  return { sandbox, propsMap, cacheMap, driveFiles, logs, setDate, post, makeBid };
+  return { sandbox, propsMap, cacheMap, logs, setDate, post, makeBid };
 }
 
 describe('Code.gs v2 (仕様 4章・X-5〜X-8)', () => {
@@ -343,6 +332,22 @@ describe('Code.gs v2 (仕様 4章・X-5〜X-8)', () => {
     assert.equal(saved.bids.length, 1);
   });
 
+  it('week: 参加者全員の質問・画像の内訳が見え、IDは返さない', () => {
+    const a = env.sandbox.register('新しい版', ''), b = env.sandbox.register('古い版', '');
+    env.sandbox.record2(a.id, a.token, { bid: env.makeBid(1), fv: 'e1', cv: 1,
+      days: [{ d: '2026-12-01', c: 2, w: 1340, im: 1100, h: 0, man: 0, qm: [0, 0, 0, 0] }] });
+    env.sandbox.record(b.id, b.token); env.sandbox.record(b.id, b.token, 'img');
+    const st = env.sandbox.getState2(b.id, b.token);
+    const rows = JSON.parse(JSON.stringify(st.week));
+    assert.deepEqual(rows.find(x => x.n === '新しい版'), { n: '新しい版', q: 240, im: 1100, me: false });
+    assert.deepEqual(rows.find(x => x.n === '古い版'), { n: '古い版', q: 240, im: 1100, me: true });
+    assert.equal(JSON.stringify(st).includes(a.id), false);
+    assert.throws(() => env.sandbox.record2(a.id, a.token, { bid: env.makeBid(2), fv: 'e1', cv: 1,
+      days: [{ d: '2026-12-01', c: 1, w: 100, im: 101, h: 0, man: 0, qm: [0, 0, 0, 0] }] }), /不正/);
+    env.sandbox.adminBackup(); env.sandbox.leave(a.id, a.token);
+    assert.equal([...env.propsMap.keys()].some(k => k.includes(a.id)), false, '抜けたら控えも消える');
+  });
+
   it('2.3.0互換: record(id, token, \'img\') は質問として数えず、状態だけ返す', () => {
     const u = env.sandbox.register('画像太郎', '');
     env.sandbox.record(u.id, u.token);
@@ -397,8 +402,7 @@ describe('Code.gs v2 (仕様 4章・X-5〜X-8)', () => {
     // adminBackup → 全消去 → adminRestore
     const bk = env.sandbox.adminBackup();
     assert.equal(bk.count, 90);
-    env.propsMap.clear();
-    env.propsMap.set('RESTORE_FILE_ID', bk.id);
+    for (const k of [...env.propsMap.keys()]) if (k.startsWith('u:')) env.propsMap.delete(k);
     const restored = env.sandbox.adminRestore();
     assert.equal(restored.restored, 90);
   });

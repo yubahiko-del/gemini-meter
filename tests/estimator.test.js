@@ -72,10 +72,11 @@ describe('estimator.js (仕様 1.4 T1〜T21 & X-2)', () => {
     assert.equal(r.qm, 31);
   });
 
-  it('T9: images:1 → 画像は h=1100 に入り w には入らない', () => {
+  it('T9: images:1 → 画像1100は合計 w に入り、内訳 im にも出る（h は動画だけ）', () => {
     const r = GE.estimate({ model: 'flash', think: 'off', inChars: { ja: 60, other: 0 }, outChars: { ja: 0, other: 0 }, images: 1 });
-    assert.equal(r.w, 41);
-    assert.equal(r.h, 1100);
+    assert.equal(r.w, 1141);
+    assert.equal(r.im, 1100);
+    assert.equal(r.h, 0);
     assert.equal(r.qm, 0);
   });
 
@@ -114,10 +115,10 @@ describe('estimator.js (仕様 1.4 T1〜T21 & X-2)', () => {
     assert.equal(r.qm, 0);
   });
 
-  it('T15: 重い生成の上限 (images:99→8, videos:9→2, h=1888800)', () => {
+  it('T15: 重い生成の上限 (images:99→8, videos:9→2, h=1880000、画像8枚は w)', () => {
     const r = GE.estimate({ images: 99, videos: 9 });
-    assert.equal(r.h, 8 * 1100 + 2 * 940000);
-    assert.equal(r.h, 1888800);
+    assert.equal(r.h, 2 * 940000);
+    assert.equal(r.im, 8 * 1100);
   });
 
   it('T16: estimate(null) が例外を出さない', () => {

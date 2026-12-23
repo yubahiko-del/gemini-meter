@@ -491,7 +491,7 @@ describe('background.js (仕様 3章・X-4)', () => {
     await h.setStore({ ...s, out: null });
     assert.equal(await h.bg.seal(true), true);
     s = h.getStore();
-    assert.deepEqual(s.out.days[0], { d, c: 0, w: 0, h: 500000, man: 0, qm: [0, 0, 0, 0] });
+    assert.deepEqual(s.out.days[0], { d, c: 0, w: 0, im: 0, h: 500000, man: 0, qm: [0, 0, 0, 0] });
     assert.deepEqual(s.acc, {});
   });
 
