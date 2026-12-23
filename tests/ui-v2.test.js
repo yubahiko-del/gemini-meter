@@ -395,7 +395,7 @@ describe('UI再設計v2', () => {
     assert.equal(gustOf(userscript), gustOf(content), 'gustFrame一致');
     // バージョン上げ（§7-7、原因Aの再発防止）
     const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../extension/manifest.json'), 'utf8'));
-    assert.equal(manifest.version, '2.10.3');
+    assert.equal(manifest.version, '2.11.0');
     assert.match(userscript, /^\/\/ @version\s+2\.10\.7$/m);
     assert.doesNotMatch(content, /今日の推定|軽いモードに戻す|\.logo\.leaf/);
     assert.match(content, /location\.reload\(\)/);
