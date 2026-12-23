@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini電力メーター
 // @namespace    https://gemini.google.com/
-// @version      2.10.1
+// @version      2.10.2
 // @description  Geminiに質問するたびに消費電力の推定値を自動で記録します。質問の本文は保存も送信もしません。
 // @match        https://gemini.google.com/*
 // @run-at       document-idle
@@ -16,7 +16,7 @@
 (function (US) {
   'use strict';
 
-  const CLIENT_VERSION = '2.10.1-ios';
+  const CLIENT_VERSION = '2.10.2-ios';
   const STORAGE_KEY = 'gemini_power_meter_v2';
   const BASE_MWH = 241; // Flash・思考なし・入力60字・出力500字の e1 代表値（0.24Wh 基準）
 
@@ -3091,10 +3091,10 @@
     o = readAll();
     draw();
     ensureWatcher();
+    // 最初から「くわしい推定」を使う（2026-12-23 方針変更）。同意画面は出さない。
+    // まだ一度も選んでいない人だけが対象。自分でオフにした人はそのまま。設定からオフにできる。
     if (!o.cvPrompted && !GM.optedIn(o)) {
-      setTimeout(() => {
-        if (!consentDecided(db.get(['cv', 'cvPrompted']))) setOpen(true);
-      }, 400);
+      return setConsent(true).then(() => { o = readAll(); draw(); return expireEv(); });
     }
     return expireEv();
   }).then(() => {
