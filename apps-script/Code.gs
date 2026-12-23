@@ -13,6 +13,9 @@ const ACCEPTED_FV = ['e1'];      // 受け付ける推定式の版
 const CURRENT_FV = 'e1';
 const MAX_CV = 100;              // 同意版 cv の上限（異常値防止）
 const MIN_CLIENT = '2.4.0';      // Phase 2 対応クライアント版
+const V1_ASK_MWH = 240;          // 回数だけ送る版の質問1回
+const V1_IMG_MWH = 1100;         // 2.3.0 が送る画像1枚
+const IMG_LIMIT_PER_DAY = 200;   // 2.3.0 からの画像の上限（1日）
 const BIDS_MAX = 50;             // 冪等ID の保持件数。PC+スマホ併用でも押し出されないよう50件（1件約39B、50件で約2.0KB/人。監査20261219 指摘8）
 const BOARD_MIN_USERS = 5;       // ランキング表示の最低対象人数（仕様 4.6 H-2）
 const TEAM_MIN_USERS = 3;        // チーム目標表示の最低対象人数（仕様 4.6 H-4）
@@ -108,16 +111,25 @@ function leave(id, token) {
   return locked_(() => {
     auth_(id, token);
     props_().deleteProperty('u:' + id);
+    props_().deleteProperty('bk:u:' + id);   // バックアップの控えも残さない
     clearBoardCache_(today_());
     return true;
   });
 }
 
-/** v1: 質問1回を記録する。
- *  2.3.0（2026-12-23版）は画像1枚ごとに kind='img' で呼ぶ。v2の集計では画像は推定Whの h 系列で扱うので、
- *  ここでは質問として数えずに読み捨てる（回数が水増しされないように） */
+/** v1: 質問1回を記録する。2.3.0 は画像1枚ごとに kind='img' で呼ぶので、質問とは別に u.i へ数える */
 function record(id, token, kind) {
-  if (kind === 'img') { auth_(id, token); return state_(id); }
+  if (kind === 'img') {
+    locked_(() => {
+      const u = auth_(id, token), t = today_(), old = day_(34);
+      u.i = u.i || {};
+      if ((u.i[t] || 0) >= IMG_LIMIT_PER_DAY) throw new Error('今日の画像の記録の上限に達しました。');
+      u.i[t] = (u.i[t] || 0) + 1;
+      Object.keys(u.i).forEach(k => { if (k < old) delete u.i[k]; });
+      save_(id, u);
+    });
+    return state_(id);
+  }
   add_(id, token, LIMIT_PER_DAY);
   return state_(id);
 }
@@ -178,6 +190,7 @@ function record2(id, token, batch) {
       const hitH = nextH > DAY_H_CAP;
       E.c = (E.c || 0) + addC;
       E.w = Math.min(nextW, DAY_W_CAP);
+      E.im = Math.min(E.w, (E.im || 0) + (day.im || 0));   // w のうち画像の分
       E.h = Math.min(nextH, DAY_H_CAP);
       // 回数上限で切られた分は man / q も同じ比で割り引く（不明率が100%を超えないように。監査20261219 指摘12）
       const scale = day.c > 0 ? addC / day.c : 0;
@@ -212,44 +225,37 @@ function adminRemove() {
   if (!name) return;
   const all = props_().getProperties();
   Object.keys(all).forEach(k => {
-    if (k.indexOf('u:') === 0 && JSON.parse(all[k]).n === name) props_().deleteProperty(k);
+    if (k.indexOf('u:') === 0 && JSON.parse(all[k]).n === name) { props_().deleteProperty(k); props_().deleteProperty('bk:' + k); }
   });
   props_().deleteProperty('REMOVE_NAME');
   clearBoardCache_(today_());
 }
 
-/** すべての u: を JSON にして Drive に保存する（v2 公開前に実行） */
+/** すべての u: を、同じスクリプト プロパティの中に bk: としてコピーする（v2 公開前に実行）。
+ *  Googleドライブの権限を使わないで済むようにした（2026-12-23）。残すのは最新の1回分だけ */
 function adminBackup() {
-  const all = props_().getProperties();
-  const users = {};
+  const all = props_().getProperties(), copy = {};
+  let count = 0, bytes = 0;
   Object.keys(all).forEach(k => {
-    if (k.indexOf('u:') === 0) users[k] = JSON.parse(all[k]);
+    if (k.indexOf('bk:') !== 0) bytes += k.length + Utilities.newBlob(all[k]).getBytes().length;
+    if (k.indexOf('u:') === 0) { copy['bk:' + k] = all[k]; count++; bytes += Utilities.newBlob(all[k]).getBytes().length; }
   });
-  const payload = { backedUpAt: new Date().toISOString(), today: today_(), count: Object.keys(users).length, users: users };
-  const name = 'gemini-meter-backup-' + today_() + '.json';
-  const file = DriveApp.createFile(name, JSON.stringify(payload), MimeType.PLAIN_TEXT);
-  Logger.log('Backup saved: ' + name + ' (' + payload.count + ' users, id=' + file.getId() + ')');
-  return { name: name, id: file.getId(), count: payload.count };
+  if (bytes > 450000) throw new Error('容量が足りないためバックアップできません（' + bytes + ' バイト）。');
+  Object.keys(all).forEach(k => { if (k.indexOf('bk:') === 0) props_().deleteProperty(k); });
+  copy['bk:at'] = new Date().toISOString();
+  props_().setProperties(copy);
+  Logger.log('Backup saved: ' + count + ' users');
+  return { count: count, at: copy['bk:at'] };
 }
 
-/** バックアップ JSON（またはスクリプトプロパティ RESTORE_FILE_ID）から u: を復元する */
-function adminRestore(jsonStr) {
-  let raw = jsonStr;
-  if (!raw) {
-    const fileId = props_().getProperty('RESTORE_FILE_ID');
-    if (!fileId) throw new Error('RESTORE_FILE_ID が設定されていません。');
-    raw = DriveApp.getFileById(fileId).getBlob().getDataAsString('utf-8');
-  }
-  const data = JSON.parse(raw);
-  if (!data || !data.users || typeof data.users !== 'object') throw new Error('バックアップ形式が不正です。');
+/** adminBackup で取ったコピーから u: を書き戻す */
+function adminRestore() {
   return locked_(() => {
+    const all = props_().getProperties(), back = {};
     let restored = 0;
-    Object.keys(data.users).forEach(k => {
-      if (k.indexOf('u:') === 0) {
-        props_().setProperty(k, JSON.stringify(data.users[k]));
-        restored++;
-      }
-    });
+    Object.keys(all).forEach(k => { if (k.indexOf('bk:u:') === 0) { back[k.slice(3)] = all[k]; restored++; } });
+    if (!restored) throw new Error('バックアップがありません。');
+    props_().setProperties(back);
     clearBoardCache_(today_());
     Logger.log('Restored ' + restored + ' users.');
     return { restored: restored };
@@ -382,6 +388,7 @@ function validateBatch_(batch) {
     seen[day.d] = true;
     if (!Number.isInteger(day.c) || day.c < 0 || day.c > 100) bad();
     if (!Number.isInteger(day.w) || day.w < 0 || day.w > day.c * 20000) bad();
+    if (day.im !== undefined && (!Number.isInteger(day.im) || day.im < 0 || day.im > day.w)) bad();
     if (!Number.isInteger(day.h) || day.h < 0 || day.h > 2000000) bad();
     if (!Number.isInteger(day.man) || day.man < 0 || day.man > day.c) bad();
     if (!Array.isArray(day.qm) || day.qm.length !== 4) bad();
@@ -542,7 +549,25 @@ function state_(id) {
   };
 }
 
-/** v2 応答: 最小化（他人の数値・ID、自分の b.e / bids / cap / q は返さない。仕様 4.7） */
+/** 参加者全員の直近7日の電力（mWh）。q=質問、im=画像、合計は q+im。IDは返さない（2026-12-23 追加） */
+function week_(id) {
+  const all = props_().getProperties(), days = [];
+  for (let i = 0; i < 7; i++) days.push(day_(i));
+  return Object.keys(all).filter(k => k.indexOf('u:') === 0).map(k => {
+    const u = JSON.parse(all[k]);
+    let q = 0, im = 0;
+    days.forEach(d => {
+      const E = (u.e && u.e[d]) || {};
+      im += (E.im || 0) + ((u.i && u.i[d]) || 0) * V1_IMG_MWH;
+      q += Math.max(0, (E.w || 0) - (E.im || 0));
+      // 回数だけ送る古い版の分は1回0.24 Whとして足す
+      q += Math.max(0, ((u.d && u.d[d]) || 0) - (E.c || 0)) * V1_ASK_MWH;
+    });
+    return { n: u.n, q: q, im: im, me: k === 'u:' + id };
+  });
+}
+
+/** v2 応答: 最小化（他人のID、自分の b.e / bids / cap / q は返さない。仕様 4.7） */
 function state2_(id, opts) {
   opts = opts || {};
   const today = today_();
@@ -557,6 +582,7 @@ function state2_(id, opts) {
       d: k,
       c: eObj && typeof eObj.c === 'number' ? eObj.c : (dMap[k] || 0),
       w: eObj ? (eObj.w || 0) : 0,
+      im: eObj ? (eObj.im || 0) : 0,
       h: eObj ? (eObj.h || 0) : 0
     });
   }
@@ -598,6 +624,7 @@ function state2_(id, opts) {
       r: metric.r,
       status: metric.status
     },
+    week: week_(id),
     board: board,
     team: bd.team,
     caps: { c: LIMIT_PER_DAY, w: DAY_W_CAP }
