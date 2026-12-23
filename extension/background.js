@@ -782,6 +782,10 @@ async function init() {
   if (!await chrome.alarms.get('flush')) {
     await chrome.alarms.create('flush', { periodInMinutes: 1 });
   }
+  // 最初から「くわしい推定」を使う（2026-12-23 方針変更）。同意画面は出さない。
+  // まだ一度も選んでいない人（cvPrompted なし）だけが対象。自分でオフにした人はそのまま。設定からオフにできる。
+  const c = await db.get(['cv', 'cvPrompted']);
+  if (!c.cvPrompted && !GM.optedIn(c)) await run.setConsent({ on: true });
   await badge();
 }
 
