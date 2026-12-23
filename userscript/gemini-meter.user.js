@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini電力メーター
 // @namespace    https://gemini.google.com/
-// @version      2.10.0
+// @version      2.10.1
 // @description  Geminiに質問するたびに消費電力の推定値を自動で記録します。質問の本文は保存も送信もしません。
 // @match        https://gemini.google.com/*
 // @run-at       document-idle
@@ -16,7 +16,7 @@
 (function (US) {
   'use strict';
 
-  const CLIENT_VERSION = '2.10.0-ios';
+  const CLIENT_VERSION = '2.10.1-ios';
   const STORAGE_KEY = 'gemini_power_meter_v2';
   const BASE_MWH = 241; // Flash・思考なし・入力60字・出力500字の e1 代表値（0.24Wh 基準）
 
@@ -32,19 +32,19 @@
         c0: 40, aOut: 0.40, ratio: 25,
         k: { lite: 0.5, flash: 1, pro: 3, unk: 0.8 },
         think: { off: 0, std: 1000, high: 4000, research: 20000, unk: 0 },
-        jaTok: 1.0, cpt: 4, inDef: 60, outDef: 500, fileTok: 1000, img: 2900, vid: 940000
+        jaTok: 1.0, cpt: 4, inDef: 60, outDef: 500, fileTok: 1000, img: 1100, vid: 940000
       },
       lo: {
         c0: 20, aOut: 0.20, ratio: 25,
         k: { lite: 0.3, flash: 1, pro: 2, unk: 0.3 },
         think: { off: 0, std: 300, high: 1000, research: 5000, unk: 0 },
-        jaTok: 0.7, cpt: 5, inDef: 20, outDef: 100, fileTok: 258, img: 1000, vid: 94000
+        jaTok: 0.7, cpt: 5, inDef: 20, outDef: 100, fileTok: 258, img: 200, vid: 94000
       },
       hi: {
         c0: 60, aOut: 0.80, ratio: 25,
         k: { lite: 0.8, flash: 1, pro: 6, unk: 6 },
         think: { off: 0, std: 3000, high: 16000, research: 100000, unk: 4000 },
-        jaTok: 1.5, cpt: 3, inDef: 500, outDef: 2000, fileTok: 5000, img: 6000, vid: 940000
+        jaTok: 1.5, cpt: 3, inDef: 500, outDef: 2000, fileTok: 5000, img: 4500, vid: 940000
       }
     };
     const W_MIN = 20;
@@ -569,7 +569,8 @@
 
       const imgSet = new Set();
       for (const img of respEl.querySelectorAll(GM_DETECT.IMAGE_SELECTORS)) {
-        if (img.closest && img.closest('button, .avatar, [class*="icon"]')) continue;
+        // 実際のGeminiでは生成画像が button.image-button（拡大表示用）の中にあるので、それ以外のボタンだけ除く（2026-12-23 実機確認）
+        if (img.closest && img.closest('button:not(.image-button), .avatar, [class*="icon"]')) continue;
         imgSet.add(img);
       }
       const imageDims = [];
@@ -2032,7 +2033,7 @@
       <details class="more">
         <summary>くわしく</summary>
         <div class="more-body">
-          <span class="muted">推定のしくみ: モデル・思考モード・質問と回答の文字数から、1回ごとの消費電力を幅（少なめ〜多め）で見積もっています。代表値はその真ん中あたりの目安で、実際の消費量とは異なります。</span>
+          <span class="muted">推定のしくみ: モデル・思考モード・質問と回答の文字数から、1回ごとの消費電力を幅（少なめ〜多め）で見積もっています。代表値はその真ん中あたりの目安で、実際の消費量とは異なります。画像1枚は約1.1 Wh（幅0.2〜4.5 Wh）としています。Googleが画像生成の電力を公開していないため、一般的な画像生成AIの測定値（ML.ENERGY）からの推定で、Gemini自体の値ではありません。</span>
           <span class="muted" data-f="avgMultNote" hidden></span>
           <div class="kv"><span class="muted">エアコン換算（今日分）</span><strong data-f="ha"></strong></div>
           <div class="kv"><span class="muted">照明（LED）換算（今日分）</span><strong data-f="hl"></strong></div>
