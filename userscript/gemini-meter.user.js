@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini電力メーター
 // @namespace    https://gemini.google.com/
-// @version      2.10.5
+// @version      2.10.6
 // @description  Geminiに質問するたびに消費電力の推定値を自動で記録します。質問の本文は保存も送信もしません。
 // @match        https://gemini.google.com/*
 // @run-at       document-idle
@@ -16,7 +16,7 @@
 (function (US) {
   'use strict';
 
-  const CLIENT_VERSION = '2.10.5-ios';
+  const CLIENT_VERSION = '2.10.6-ios';
   const STORAGE_KEY = 'gemini_power_meter_v2';
   const BASE_MWH = 241; // Flash・思考なし・入力60字・出力500字の e1 代表値（0.24Wh 基準）
 
@@ -1597,6 +1597,16 @@
       let stableSec = 0;
       let lastInfo = null;
       let sawResponse = false;
+      // 画像が出たことを、回答の部品や「作成中」の飾りに頼らずに見つける（2026-12-23: 画像が出ても「考え中」のまま終わらない人がいた）
+      const seenImgs = new Set(document.querySelectorAll(GM_DETECT.IMAGE_SELECTORS));
+      let imgCount = 0, imgStill = 0, errors = 0;
+      const freshImages = () => {
+        const q = document.querySelectorAll('user-query');
+        const lastQ = q[q.length - 1];
+        return [...document.querySelectorAll(GM_DETECT.IMAGE_SELECTORS)].filter(im => !seenImgs.has(im) &&
+          (!lastQ || !lastQ.compareDocumentPosition || (lastQ.compareDocumentPosition(im) & 4)) &&
+          !(im.closest && im.closest('button:not(.image-button), .avatar, [class*="icon"]')));
+      };
       let genEnded = false;
       const endGenOnce = (partial, cancelled) => {
         if (genEnded) return;
@@ -1631,54 +1641,70 @@
       activeWatchers.add(stopWatch);
 
       const iv = setInterval(() => {
-        if (!isOptedIn()) {
-          clearInterval(iv);
-          activeWatchers.delete(stopWatch);
-          endGenOnce(true, true);
-          return;
-        }
-        const curMatch = /\/(app|gem\/[^/]+)\/(\w+)/.exec(location.pathname);
-        if (baseConvId && curMatch && curMatch[2] !== baseConvId) {
-          finish(true);
-          return;
-        }
-
-        const resps = document.querySelectorAll('model-response');
-        const stopping = isStopVisible();
-        let target = null;
-        if (resps.length > preM) {
-          target = resps[resps.length - 1];
-          sawResponse = true;
-        } else if (resps.length > 0 && (stopping || sawResponse)) {
-          target = resps[resps.length - 1];
-          sawResponse = true;
-        }
-
-        if (target) {
-          const info = GM_DETECT.inspectResponse(target, GE);
-          lastInfo = info;
-          if (onGenTick && info.outChars) {
-            try { onGenTick(eid, { ja: info.outChars.ja, other: info.outChars.other }); } catch {}
-          }
-          const sig = `${info.outChars ? info.outChars.ja : -1}:${info.outChars ? info.outChars.other : -1}:${info.images}:${info.videos}`;
-          if (sig === lastSig && (info.outChars !== null || info.images > 0 || info.videos > 0)) {
-            if (!stopping) stableSec++;
-            else stableSec = 0;
-          } else {
-            lastSig = sig;
-            stableSec = 0;
-          }
-          if (GM_DETECT.imageGenPending(target)) stableSec = 0;   // 画像がまだ出ていない（2026-12-23）
-          if (stableSec >= 3 && !stopping) {
-            finish(false);
+        try {
+          if (!isOptedIn()) {
+            clearInterval(iv);
+            activeWatchers.delete(stopWatch);
+            endGenOnce(true, true);
             return;
           }
-        }
+          const curMatch = /\/(app|gem\/[^/]+)\/(\w+)/.exec(location.pathname);
+          if (baseConvId && curMatch && curMatch[2] !== baseConvId) {
+            finish(true);
+            return;
+          }
 
-        // 画像を作っている途中なら、時間がかかっても最長10分までは待つ
-        const limit = target && GM_DETECT.imageGenPending(target) ? Math.max(maxMs, 600000) : maxMs;
-        if (Date.now() - startMs >= limit) {
-          finish(true);
+          const resps = document.querySelectorAll('model-response');
+          const stopping = isStopVisible();
+          let target = null;
+          if (resps.length > preM) {
+            target = resps[resps.length - 1];
+            sawResponse = true;
+          } else if (resps.length > 0 && (stopping || sawResponse)) {
+            target = resps[resps.length - 1];
+            sawResponse = true;
+          }
+
+          // 回答の部品が見つからなくても、質問のあとに新しい画像が出ていれば、それを回答とみなす
+          const fresh = freshImages();
+          if (!target && fresh.length) target = (fresh[0].closest && fresh[0].closest('model-response, generated-image, .generated-image')) || fresh[0].parentElement;
+          if (target) {
+            const info = GM_DETECT.inspectResponse(target, GE);
+            info.images = Math.max(info.images, fresh.length);
+            lastInfo = info;
+            // 画像が出て枚数が変わらなければ、停止ボタンや「作成中」の飾りが残っていても終わりとする
+            // （前の回答を見ているだけのときは数えない）
+            if (info.images > 0 && info.images === imgCount && (resps.length > preM || fresh.length)) imgStill++;
+            else { imgCount = info.images; imgStill = 0; }
+            const empty = target.querySelectorAll ? [...target.querySelectorAll('generated-image')].some(el => !el.querySelector('img')) : false;
+            if (imgCount > 0 && imgStill >= (empty ? 30 : stopping ? 15 : 6)) { finish(false); return; }
+            if (onGenTick && info.outChars) {
+              try { onGenTick(eid, { ja: info.outChars.ja, other: info.outChars.other }); } catch {}
+            }
+            const sig = `${info.outChars ? info.outChars.ja : -1}:${info.outChars ? info.outChars.other : -1}:${info.images}:${info.videos}`;
+            if (sig === lastSig && (info.outChars !== null || info.images > 0 || info.videos > 0)) {
+              if (!stopping) stableSec++;
+              else stableSec = 0;
+            } else {
+              lastSig = sig;
+              stableSec = 0;
+            }
+            if (GM_DETECT.imageGenPending(target)) stableSec = 0;   // 画像がまだ出ていない（2026-12-23）
+            if (stableSec >= 3 && !stopping) {
+              finish(false);
+              return;
+            }
+          }
+
+          // 画像を作っている途中なら、時間がかかっても最長10分までは待つ
+          const limit = target && GM_DETECT.imageGenPending(target) ? Math.max(maxMs, 600000) : maxMs;
+          if (Date.now() - startMs >= limit) {
+            finish(true);
+          }
+        } catch (e) {
+          // 1回の失敗で監視を止めない。続くときは、それまでに分かった分で終える
+          ++errors;
+          if (errors >= 5) finish(true);
         }
       }, 1000);
     }
